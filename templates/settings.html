@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Accessibility & Voice Settings{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="margin-bottom: 24px; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <h1 style="color: #1f1235; margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: -0.5px;">⚙️ Accessibility & Voice Settings</h1>
+    <p style="color: #5a4b75; font-size: 1.15rem; margin-top: 4px; margin-bottom: 0;">
+      Configure voice speech rate, pitch, and high-contrast glassmorphic themes.
+    </p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 26px;" id="settingsGrid">
+  <!-- Left Column: Voice & Speech Configuration -->
+  <div class="glass-panel" style="padding: 26px;">
+    <h2 style="color: #1f1235; margin-top: 0; font-size: 1.4rem; font-weight: 900;">🎙️ Voice Engine Settings</h2>
+
+    <!-- Language Info -->
+    <div style="margin-bottom: 22px;">
+      <label style="display: block; font-weight: 800; color: #1f1235; font-size: 1.05rem; margin-bottom: 8px;">
+        Active Language:
+      </label>
+      <div style="background: rgba(255, 255, 255, 0.85); color: #1f1235; border: 1.5px solid var(--glass-border); padding: 12px 16px; border-radius: 16px; font-size: 1.05rem; font-weight: 800;">
+        English (Default - Neural Voice)
+      </div>
+    </div>
+
+    <!-- Speech Rate -->
+    <div style="margin-bottom: 22px;">
+      <label for="speechRateSlider" style="display: flex; justify-content: space-between; font-weight: 800; color: #1f1235; font-size: 1.05rem; margin-bottom: 8px;">
+        <span>Speech Speed:</span>
+        <span id="rateValSpan" style="color: #7c3aed;">1.0x</span>
+      </label>
+      <input type="range" id="speechRateSlider" min="0.6" max="1.6" step="0.1" value="1.0" style="width: 100%; height: 8px; accent-color: #9333ea;" oninput="updateSpeechRate(this.value)">
+    </div>
+
+    <!-- Speech Pitch -->
+    <div style="margin-bottom: 22px;">
+      <label for="speechPitchSlider" style="display: flex; justify-content: space-between; font-weight: 800; color: #1f1235; font-size: 1.05rem; margin-bottom: 8px;">
+        <span>Voice Pitch:</span>
+        <span id="pitchValSpan" style="color: #7c3aed;">1.0</span>
+      </label>
+      <input type="range" id="speechPitchSlider" min="0.7" max="1.4" step="0.1" value="1.0" style="width: 100%; height: 8px; accent-color: #9333ea;" oninput="updateSpeechPitch(this.value)">
+    </div>
+
+    <!-- Test Voice Button -->
+    <div style="margin-top: 26px;">
+      <button class="btn-accessible" onclick="testVoiceSpeech()" style="width: 100%;">
+        🔊 Test Voice Output
+      </button>
+    </div>
+  </div>
+
+  <!-- Right Column: Glass Contrast Theme & Shortcuts -->
+  <div class="glass-panel" style="padding: 26px;">
+    <h2 style="color: #1f1235; margin-top: 0; font-size: 1.4rem; font-weight: 900;">🎨 Glassmorphism & Contrast Themes</h2>
+
+    <div style="margin-bottom: 22px;">
+      <label style="display: block; font-weight: 800; color: #1f1235; font-size: 1.05rem; margin-bottom: 12px;">
+        Color Scheme:
+      </label>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn-accessible" onclick="setTheme('purple_glass')" style="min-height: 44px; padding: 8px 18px; font-size: 0.95rem;">
+          ✨ Lavender Dream (Default)
+        </button>
+        <button class="btn-accessible btn-secondary" onclick="setTheme('dark_glass')" style="min-height: 44px; padding: 8px 18px; font-size: 0.95rem;">
+          🌙 Deep Violet Glass
+        </button>
+        <button class="btn-accessible btn-secondary" onclick="setTheme('high_contrast')" style="min-height: 44px; padding: 8px 18px; font-size: 0.95rem;">
+          ⚡ High Contrast Yellow
+        </button>
+      </div>
+    </div>
+
+    <div style="margin-top: 26px;">
+      <h3 style="color: #7c3aed; margin-bottom: 10px; font-size: 1.2rem;">⌨️ Keyboard Shortcuts Cheatsheet</h3>
+      <table class="accessible-table">
+        <tbody>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Spacebar]</strong></td>
+            <td>Toggle Speech-to-Text Voice Assistant</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Key 1]</strong></td>
+            <td>AI Currency Recognition</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Key 2]</strong></td>
+            <td>Suspicious Currency Screening</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Key 3]</strong></td>
+            <td>AI Object Recognition</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Key 4]</strong></td>
+            <td>Smart Bill Reading & Math Verification</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #7c3aed;">[Key 5]</strong></td>
+            <td>Privacy-Aware Location Assistant</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #dc2626;">[Key 6 / E]</strong></td>
+            <td>Emergency Assistance (SOS) Alert</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<style>
+@media (max-width: 860px) {
+  #settingsGrid { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    localStorage.setItem('app_language', 'en');
+    const rate = localStorage.getItem('speech_rate') || 1.0;
+    const pitch = localStorage.getItem('speech_pitch') || 1.0;
+    document.getElementById('speechRateSlider').value = rate;
+    document.getElementById('rateValSpan').textContent = rate + "x";
+    document.getElementById('speechPitchSlider').value = pitch;
+    document.getElementById('pitchValSpan').textContent = pitch;
+  });
+
+  function updateSpeechRate(val) {
+    document.getElementById('rateValSpan').textContent = val + "x";
+    localStorage.setItem('speech_rate', val);
+    window.voiceAssistant.speechRate = parseFloat(val);
+  }
+
+  function updateSpeechPitch(val) {
+    document.getElementById('pitchValSpan').textContent = val;
+    localStorage.setItem('speech_pitch', val);
+    window.voiceAssistant.speechPitch = parseFloat(val);
+  }
+
+  function testVoiceSpeech() {
+    window.voiceAssistant.speak("This is an audio accessibility test for the AI smart currency detection system.");
+  }
+
+  function setTheme(name) {
+    const root = document.documentElement;
+    if (name === 'high_contrast') {
+      root.style.setProperty('--bg-gradient-base', '#0a0c10');
+      root.style.setProperty('--text-primary', '#ffdf00');
+      root.style.setProperty('--text-secondary', '#ffffff');
+      root.style.setProperty('--bg-surface-glass', '#141822');
+      document.body.style.background = '#0a0c10';
+    } else if (name === 'dark_glass') {
+      root.style.setProperty('--bg-gradient-base', '#1a102f');
+      root.style.setProperty('--text-primary', '#ffffff');
+      root.style.setProperty('--text-secondary', '#c4b5fd');
+      root.style.setProperty('--bg-surface-glass', 'rgba(40, 25, 70, 0.65)');
+      document.body.style.background = 'linear-gradient(135deg, #180b2c 0%, #2e1065 50%, #1e1b4b 100%)';
+    } else {
+      root.style.setProperty('--bg-gradient-base', '#f8efff');
+      root.style.setProperty('--text-primary', '#1f1235');
+      root.style.setProperty('--text-secondary', '#5a4b75');
+      root.style.setProperty('--bg-surface-glass', 'rgba(255, 255, 255, 0.52)');
+      document.body.style.background = 'linear-gradient(135deg, #fbe9f9 0%, #f5e3fd 35%, #ede4ff 70%, #fde8fa 100%)';
+    }
+    window.voiceAssistant.speak(`${name} theme applied.`);
+  }
+</script>
+{% endblock %}

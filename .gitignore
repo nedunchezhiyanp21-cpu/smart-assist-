@@ -1,0 +1,15 @@
+# Secrets & Environment
+.env
+*.pem
+
+# Python & Caches
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Scratch & Backups
+scratch/
+backups/
+static/audio_cache/*.mp3

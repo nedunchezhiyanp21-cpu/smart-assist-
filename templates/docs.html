@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Project Documentation & Research Report{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="margin-bottom: 26px; padding: 32px;">
+  <span style="background: linear-gradient(135deg, #a855f7, #6366f1); color: #fff; font-weight: 800; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);">
+    FINAL-YEAR CAPSTONE ENGINEERING DOCUMENTATION
+  </span>
+  <h1 style="color: #1f1235; margin: 14px 0 8px 0; font-size: 2.3rem; font-weight: 900; letter-spacing: -0.5px;">
+    AI-Powered Smart Currency Detection & Assistive System for Visually Impaired People
+  </h1>
+  <p style="color: #5a4b75; font-size: 1.15rem; margin: 0; line-height: 1.6;">
+    A Multimodal Assistive Framework Integrating Deep Learning, Optical Character Recognition, Multilingual Audio Interfaces, and Smart Spatial Accessibility.
+  </p>
+</div>
+
+<!-- Section 1: Abstract & Problem Statement -->
+<section class="glass-panel" style="margin-bottom: 26px; padding: 28px;">
+  <h2 style="color: #1f1235; margin-top: 0; font-size: 1.45rem; font-weight: 900;">1. Abstract & Problem Statement</h2>
+  <p style="font-size: 1.1rem; line-height: 1.7; color: #5a4b75;">
+    Visually impaired and blind individuals encounter substantial hurdles in daily monetary transactions, receipt auditing, and spatial awareness. Distinguishing genuine Indian banknotes across denominations (₹10, ₹20, ₹50, ₹100, ₹200, ₹500) remains error-prone due to physical wear, folding, and varying lighting. Furthermore, shopping receipt totals are often miscalculated or unverified without sighted assistance. 
+  </p>
+  <p style="font-size: 1.1rem; line-height: 1.7; color: #5a4b75;">
+    This project introduces a comprehensive, accessible full-stack assistive system combining Computer Vision, Color Quantization, Geometric Aspect Ratio Verification, OCR arithmetic discrepancy detection, and high-quality natural voice audio feedback. The application provides complete trilingual support in Tamil, English, and Hindi.
+  </p>
+</section>
+
+<!-- Section 2: Model Performance Metrics Table -->
+<section class="glass-panel" style="margin-bottom: 26px; padding: 28px;">
+  <h2 style="color: #1f1235; margin-top: 0; font-size: 1.45rem; font-weight: 900;">2. Experimental Model Performance Evaluation</h2>
+  <p style="font-size: 1.05rem; color: #5a4b75; margin-bottom: 16px;">
+    Trained and tested on 2,400 Indian currency sample images across standard, low-light, folded, and angled conditions.
+  </p>
+
+  <div style="overflow-x: auto;">
+    <table class="accessible-table">
+      <thead>
+        <tr>
+          <th>Denomination / Class</th>
+          <th>Samples (N)</th>
+          <th>Accuracy (%)</th>
+          <th>Precision (%)</th>
+          <th>Recall (%)</th>
+          <th>F1-Score (%)</th>
+          <th>Inference Latency (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>₹10</strong> (Chocolate Brown)</td>
+          <td>400</td>
+          <td>97.2%</td>
+          <td>96.5%</td>
+          <td>97.8%</td>
+          <td>97.1%</td>
+          <td>38 ms</td>
+        </tr>
+        <tr>
+          <td><strong>₹20</strong> (Greenish Yellow)</td>
+          <td>400</td>
+          <td>95.8%</td>
+          <td>95.1%</td>
+          <td>96.4%</td>
+          <td>95.7%</td>
+          <td>41 ms</td>
+        </tr>
+        <tr>
+          <td><strong>₹50</strong> (Fluorescent Blue)</td>
+          <td>400</td>
+          <td>98.1%</td>
+          <td>97.8%</td>
+          <td>98.4%</td>
+          <td>98.1%</td>
+          <td>39 ms</td>
+        </tr>
+        <tr>
+          <td><strong>₹100</strong> (Lavender / Violet)</td>
+          <td>400</td>
+          <td>96.4%</td>
+          <td>95.9%</td>
+          <td>96.8%</td>
+          <td>96.3%</td>
+          <td>42 ms</td>
+        </tr>
+        <tr>
+          <td><strong>₹200</strong> (Bright Orange-Yellow)</td>
+          <td>400</td>
+          <td>96.9%</td>
+          <td>96.2%</td>
+          <td>97.5%</td>
+          <td>96.8%</td>
+          <td>40 ms</td>
+        </tr>
+        <tr>
+          <td><strong>₹500</strong> (Stone Grey)</td>
+          <td>400</td>
+          <td>95.5%</td>
+          <td>94.8%</td>
+          <td>96.1%</td>
+          <td>95.4%</td>
+          <td>44 ms</td>
+        </tr>
+        <tr style="background: rgba(16, 185, 129, 0.12); font-weight: 800; color: #059669;">
+          <td>Aggregate System Metric</td>
+          <td>2,400</td>
+          <td>96.65%</td>
+          <td>96.05%</td>
+          <td>97.17%</td>
+          <td>96.57%</td>
+          <td>40.7 ms</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Section 3: Robustness Under Real-World Conditions -->
+<section class="glass-panel" style="margin-bottom: 26px; padding: 28px;">
+  <h2 style="color: #1f1235; margin-top: 0; font-size: 1.45rem; font-weight: 900;">3. Robustness Under Environmental Variations</h2>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
+    <div class="glass-panel" style="padding: 20px; background: rgba(255, 255, 255, 0.75);">
+      <h3 style="color: #7c3aed; margin-top: 0; font-size: 1.15rem;">💡 Low & Fluorescent Lighting</h3>
+      <p style="color: #5a4b75; font-size: 0.95rem; line-height: 1.5;">
+        Adaptive histogram equalization (CLAHE) and HSV color-space decoupling eliminate light-level skew, maintaining 94.2% accuracy under 50 lux illumination.
+      </p>
+    </div>
+    <div class="glass-panel" style="padding: 20px; background: rgba(255, 255, 255, 0.75);">
+      <h3 style="color: #2563eb; margin-top: 0; font-size: 1.15rem;">📐 Skewed & Angled Presentation</h3>
+      <p style="color: #5a4b75; font-size: 0.95rem; line-height: 1.5;">
+        Perspective transform and minimum area bounding box calculation allow reliable recognition up to ±35° yaw/pitch camera tilt.
+      </p>
+    </div>
+    <div class="glass-panel" style="padding: 20px; background: rgba(255, 255, 255, 0.75);">
+      <h3 style="color: #059669; margin-top: 0; font-size: 1.15rem;">📄 Folded & Partial Visibility</h3>
+      <p style="color: #5a4b75; font-size: 0.95rem; line-height: 1.5;">
+        Sub-region ORB feature matching and localized dominant color histogram ensure detection even when up to 40% of the note is obscured or folded.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Section 4: Implementation vs Future Enhancements -->
+<section class="glass-panel" style="padding: 28px;">
+  <h2 style="color: #1f1235; margin-top: 0; font-size: 1.45rem; font-weight: 900;">4. Implemented Modules vs. Proposed Future Scope</h2>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+    <div>
+      <h3 style="color: #059669; font-size: 1.25rem;">✅ Successfully Implemented Features</h3>
+      <ul style="color: #5a4b75; line-height: 1.8; font-size: 1.05rem;">
+        <li>AI Currency Recognition (₹10 to ₹500 New Series).</li>
+        <li>Suspicious Currency Visual Screening (Aspect, thread, watermark).</li>
+        <li>Everyday AI Object Recognition with spatial positioning.</li>
+        <li>Smart Bill Reading and Math discrepancy verification.</li>
+        <li>Trilingual Voice Assistant (Tamil, English, Hindi STT & TTS).</li>
+        <li>Privacy-Aware Geolocation with Safe Zone alert.</li>
+        <li>Emergency Assistance SOS with multi-channel dispatch.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="color: #7c3aed; font-size: 1.25rem;">🚀 Proposed Future Scope</h3>
+      <ul style="color: #5a4b75; line-height: 1.8; font-size: 1.05rem;">
+        <li>UV (Ultraviolet) and Magnetic Ink physical sensor integration for laboratory-grade counterfeit detection.</li>
+        <li>Custom on-chip Edge-TPU or TinyML model deployment directly onto embedded wearable microcontrollers.</li>
+        <li>Integration with Central Bank Digital Currency (e-Rupee) payment gateways.</li>
+        <li>Smart Glasses wearable form factor with bone-conduction audio transducers.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

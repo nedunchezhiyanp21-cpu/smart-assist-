@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+
+{% block title %}AI Smart Assist - Mobile Hub{% endblock %}
+
+{% block content %}
+<div class="mobile-launcher-container" id="launcherContainer">
+
+  <!-- ALL 6 ASSISTIVE OPTIONS IN A PROPORTIONED MOBILE APP ICON GRID -->
+  <div class="mobile-app-grid" id="appsGrid" role="menu" aria-label="Assistive Applications">
+
+    <!-- 1. CURRENCY DETECTION -->
+    <div class="app-icon-card tile-currency" 
+         data-url="/currency" 
+         data-icon="💵" 
+         data-name-en="Currency" 
+         data-name-ta="ரூபாய் நோட்டு"
+         onclick="launchApp('/currency', '💵', 'Currency Recognition', 'ரூபாய் நோட்டு அறிதல்')" 
+         role="menuitem" 
+         tabindex="0" 
+         aria-label="1 of 4: Currency Recognition. Detect ₹10 to ₹500">
+      <div class="app-icon-squircle icon-purple-grad">
+        <span class="app-emoji">💵</span>
+        <span class="app-badge-number">1</span>
+      </div>
+      <h2 class="app-main-title">Currency</h2>
+      <span class="app-tamil-title">ரூபாய் நோட்டு</span>
+      <span class="app-sub-desc">₹10 - ₹500 Notes</span>
+    </div>
+
+    <!-- 2. OBJECT RECOGNITION -->
+    <div class="app-icon-card tile-objects" 
+         data-url="/objects" 
+         data-icon="🔍" 
+         data-name-en="Objects" 
+         data-name-ta="பொருள் அறிதல்"
+         onclick="launchApp('/objects', '🔍', 'Object Recognition', 'பொருள் அறிதல்')" 
+         role="menuitem" 
+         tabindex="0" 
+         aria-label="2 of 4: Object Recognition. Identify items in front">
+      <div class="app-icon-squircle icon-cyan-grad">
+        <span class="app-emoji">🔍</span>
+        <span class="app-badge-number">2</span>
+      </div>
+      <h2 class="app-main-title">Objects</h2>
+      <span class="app-tamil-title">பொருள் அறிதல்</span>
+      <span class="app-sub-desc">Find items in front</span>
+    </div>
+
+    <!-- 3. SMART BILL READER -->
+    <div class="app-icon-card tile-bills" 
+         data-url="/bills" 
+         data-icon="🧾" 
+         data-name-en="Bill Reader" 
+         data-name-ta="பில் ரீடர்"
+         onclick="launchApp('/bills', '🧾', 'Smart Bill Reader', 'பில் ரீடர்')" 
+         role="menuitem" 
+         tabindex="0" 
+         aria-label="3 of 4: Smart Bill Reader. Scan receipt total">
+      <div class="app-icon-squircle icon-green-grad">
+        <span class="app-emoji">🧾</span>
+        <span class="app-badge-number">3</span>
+      </div>
+      <h2 class="app-main-title">Bill Reader</h2>
+      <span class="app-tamil-title">பில் ரீடர்</span>
+      <span class="app-sub-desc">Receipt & Total</span>
+    </div>
+
+    <!-- 4. EMERGENCY SOS -->
+    <div class="app-icon-card tile-emergency" 
+         data-url="/emergency" 
+         data-icon="🚨" 
+         data-name-en="Emergency SOS" 
+         data-name-ta="அவசர உதவி"
+         onclick="launchApp('/emergency', '🚨', 'Emergency SOS', 'அவசர உதவி')" 
+         role="menuitem" 
+         tabindex="0" 
+         aria-label="4 of 4: Emergency SOS. Alert guardian 9092175827">
+      <div class="app-icon-squircle icon-amber-grad">
+        <span class="app-emoji">🚨</span>
+        <span class="app-badge-number">4</span>
+      </div>
+      <h2 class="app-main-title">Emergency SOS</h2>
+      <span class="app-tamil-title">அவசர உதவி</span>
+      <span class="app-sub-desc">Alert 9092175827</span>
+    </div>
+
+  </div>
+
+  <!-- Bottom Slim Voice Access Dock -->
+  <div class="launcher-bottom-dock">
+    <button type="button" class="dock-voice-pill" onclick="triggerVoiceLauncher()" aria-label="Tap to speak voice command">
+      <div class="dock-mic-squircle">🎙️</div>
+      <div class="dock-pill-content">
+        <span class="dock-pill-title" id="dockVoiceTitle">Tap to Speak / பேசவும்</span>
+        <span class="dock-pill-sub" id="dockVoiceSub">Say: "Open Currency" • "Open Objects" • "Open Bills" • "SOS"</span>
+      </div>
+      <div class="dock-audio-waves" aria-hidden="true">
+        <span class="wave-bar wb-1"></span>
+        <span class="wave-bar wb-2"></span>
+        <span class="wave-bar wb-3"></span>
+        <span class="wave-bar wb-4"></span>
+      </div>
+    </button>
+  </div>
+
+</div>
+
+<style>
+  /* Single-Page Zero-Scroll Mobile Hub Container */
+  .mobile-launcher-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    overflow: hidden !important;
+    padding: 2px 0 0 0;
+  }
+
+  /* Grid of 4 Mobile App Icons (Balanced 2x2 Layout) */
+  .mobile-app-grid {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 10px;
+    box-sizing: border-box;
+    align-content: stretch;
+  }
+
+  @media (min-width: 640px) {
+    .mobile-app-grid {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+  }
+
+  /* Individual Mobile Icon Box (App Tile) */
+  .app-icon-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.12);
+    cursor: pointer;
+    box-sizing: border-box;
+    position: relative;
+    user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+    transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .app-icon-card:active {
+    transform: scale(0.94);
+    background: rgba(255, 255, 255, 0.98);
+  }
+
+  /* When an app is targeted by voice or being launched */
+  .app-icon-card.tile-launching {
+    transform: scale(1.04) !important;
+    border-color: #9333ea !important;
+    box-shadow: 0 0 20px rgba(147, 51, 234, 0.65), 0 6px 20px rgba(0, 0, 0, 0.15) !important;
+    background: rgba(255, 255, 255, 0.98) !important;
+  }
+
+  /* Mobile App Icon Squircle - Compact & Proportional */
+  .app-icon-squircle {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.10), inset 0 1.5px 3px rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .app-icon-card:active .app-icon-squircle,
+  .app-icon-card.tile-launching .app-icon-squircle {
+    transform: scale(1.08);
+  }
+
+  .app-emoji {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+
+  .app-badge-number {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #1e112a;
+    color: #ffffff;
+    font-size: 0.58rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.25);
+    border: 1.2px solid #ffffff;
+  }
+
+  /* Specific Squircle Gradients */
+  .icon-purple-grad { background: linear-gradient(135deg, #d8b4fe 0%, #9333ea 100%); }
+  .icon-red-grad    { background: linear-gradient(135deg, #fca5a5 0%, #dc2626 100%); }
+  .icon-cyan-grad   { background: linear-gradient(135deg, #67e8f9 0%, #0891b2 100%); }
+  .icon-green-grad  { background: linear-gradient(135deg, #86efac 0%, #059669 100%); }
+  .icon-blue-grad   { background: linear-gradient(135deg, #93c5fd 0%, #2563eb 100%); }
+  .icon-amber-grad  { background: linear-gradient(135deg, #f87171 0%, #b91c1c 100%); }
+
+  /* App Typography Centered & Compact */
+  .app-main-title {
+    font-size: 0.86rem;
+    font-weight: 900;
+    color: #1e112a;
+    margin: 4px 0 0 0;
+    line-height: 1.15;
+    letter-spacing: -0.2px;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-tamil-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #7e22ce;
+    margin-top: 1px;
+    line-height: 1.15;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-sub-desc {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #6b7280;
+    margin-top: 1px;
+    line-height: 1.1;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 380px), (max-height: 680px) {
+    .app-icon-squircle {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      border-radius: 9px;
+    }
+    .app-emoji {
+      font-size: 1.18rem;
+    }
+    .app-main-title {
+      font-size: 0.80rem;
+      margin-top: 2px;
+    }
+    .app-tamil-title {
+      font-size: 0.68rem;
+    }
+    .app-sub-desc {
+      font-size: 0.58rem;
+    }
+    .mobile-app-grid {
+      gap: 6px;
+    }
+  }
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom Voice Pill Bar */
+  .launcher-bottom-dock {
+    height: 44px;
+    width: 100%;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+
+  .dock-voice-pill {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(243, 232, 255, 0.94) 100%);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 4px 16px rgba(147, 51, 234, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 12px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .dock-voice-pill:active {
+    transform: scale(0.98);
+    background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  }
+
+  .dock-mic-squircle {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #c084fc, #9333ea);
+    color: #ffffff;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(147, 51, 234, 0.35);
+    flex-shrink: 0;
+  }
+
+  .dock-pill-content {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    margin-left: 8px;
+    overflow: hidden;
+  }
+
+  .dock-pill-title {
+    font-size: 0.86rem;
+    font-weight: 900;
+    color: #1e112a;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dock-pill-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #7e22ce;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Audio Wave Indicator */
+  .dock-audio-waves {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 16px;
+    padding-left: 4px;
+    flex-shrink: 0;
+  }
+
+  .wave-bar {
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: #9333ea;
+    animation: waveBounce 1.2s ease-in-out infinite alternate;
+  }
+  .wave-bar.wb-1 { animation-delay: 0.0s; height: 8px; }
+  .wave-bar.wb-2 { animation-delay: 0.2s; height: 15px; }
+  .wave-bar.wb-3 { animation-delay: 0.4s; height: 11px; }
+  .wave-bar.wb-4 { animation-delay: 0.6s; height: 9px; }
+
+  @keyframes waveBounce {
+    0% { transform: scaleY(0.4); opacity: 0.5; }
+    100% { transform: scaleY(1.3); opacity: 1; }
+  }
+
+  /* Extra Small Heights (< 650px) */
+  @media (max-height: 650px) {
+    .app-icon-squircle { width: 38px; height: 38px; min-width: 38px; border-radius: 12px; }
+    .app-emoji { font-size: 1.55rem; }
+    .app-main-title { font-size: 0.88rem; margin-top: 3px; }
+    .app-tamil-title { font-size: 0.72rem; }
+    .app-sub-desc { display: none; }
+    .launcher-bottom-dock { height: 40px; margin-top: 4px; }
+    .dock-mic-squircle { width: 26px; height: 26px; min-width: 26px; font-size: 0.95rem; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Only speak ready announcement if not arriving from another voice command
+    const justNavigated = sessionStorage.getItem('voice_navigated');
+    if (justNavigated === '1') {
+      sessionStorage.removeItem('voice_navigated');
+    } else {
+      setTimeout(() => {
+        if (window.voiceAssistant) {
+          const lang = window.voiceAssistant.currentLanguage || 'en';
+          const text = (lang === 'ta') ? "முகப்பு பக்கம் தயார்." : "Home page ready.";
+          window.voiceAssistant.speak(text, lang);
+        }
+      }, 450);
+    }
+  });
+
+  // App Launcher with Visual Spring Animation & Seamless Transition
+  function launchApp(url, icon, titleEn, titleTa) {
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    
+    // Voice feedback
+    if (window.voiceAssistant) {
+      window.voiceAssistant.stopAudio();
+      const spokenMsg = (curLang === 'ta') 
+        ? `${titleTa} பக்கம் திறக்கப்படுகிறது.` 
+        : `Opening ${titleEn}.`;
+      window.voiceAssistant.speak(spokenMsg, curLang);
+    }
+
+    // Call Global Smooth Launch Transition
+    if (typeof window.openAppWithTransition === 'function') {
+      window.openAppWithTransition(url, icon, `Opening ${titleEn}...`, `${titleTa} திறக்கப்படுகிறது...`);
+    } else {
+      const tile = document.querySelector(`[data-url="${url}"]`);
+      if (tile) tile.classList.add('tile-launching');
+      setTimeout(() => {
+        window.location.href = url;
+      }, 350);
+    }
+  }
+
+  // Voice Launcher button trigger
+  function triggerVoiceLauncher() {
+    if (window.voiceAssistant) {
+      window.voiceAssistant.toggleListening();
+      const lang = window.voiceAssistant.currentLanguage || 'ta';
+      const prompt = (lang === 'ta') 
+        ? "சொல்லுங்க, எந்த பக்கம் திறக்க வேண்டும்?" 
+        : "Which page would you like to open?";
+      window.voiceAssistant.speak(prompt, lang);
+    }
+  }
+</script>
+{% endblock %}

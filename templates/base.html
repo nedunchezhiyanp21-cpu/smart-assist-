@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>{% block title %}AI Smart Assist{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f7bfe9 0%, #f4b4e7 25%, #eda5f3 60%, #e29af6 100%);
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.92);
+      --glass-shadow: 0 16px 36px rgba(168, 85, 247, 0.22);
+      --text-dark: #1e112a;
+      --text-purple: #7e22ce;
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden !important;
+      position: fixed;
+      font-family: var(--font);
+      background: var(--bg-gradient);
+      color: var(--text-dark);
+      user-select: none;
+    }
+
+    /* Floating 3D Gradient Spheres & Bubbles Atmosphere */
+    .bg-spheres-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    /* 1. Giant Top Center Sphere (White / Lavender 3D Glow) */
+    .sphere-top-center {
+      position: absolute;
+      width: 480px;
+      height: 480px;
+      top: -140px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.98) 0%, rgba(246, 205, 255, 0.85) 45%, rgba(225, 160, 255, 0.45) 75%, transparent 100%);
+      box-shadow: 0 0 100px rgba(255, 220, 255, 0.75);
+      animation: floatSphere1 18s ease-in-out infinite alternate;
+    }
+
+    /* 2. Middle Left Cyan-to-Magenta Gradient Pill */
+    .sphere-left-pill {
+      position: absolute;
+      width: 135px;
+      height: 250px;
+      left: -40px;
+      top: 28%;
+      border-radius: 80px;
+      background: linear-gradient(145deg, #7dd3fc 0%, #c084fc 45%, #f472b6 100%);
+      box-shadow: 0 20px 50px rgba(244, 114, 182, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.7);
+      opacity: 0.90;
+      animation: floatSphere2 15s ease-in-out infinite alternate;
+    }
+
+    /* 3. Bottom Left Deep Indigo / Violet Orb */
+    .sphere-bottom-left {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      left: -50px;
+      bottom: 25px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d8b4fe 0%, #a855f7 50%, #6366f1 100%);
+      box-shadow: 0 20px 55px rgba(99, 102, 241, 0.5), inset 0 4px 10px rgba(255, 255, 255, 0.7);
+      opacity: 0.85;
+      animation: floatSphere3 17s ease-in-out infinite alternate;
+    }
+
+    /* 4. Middle Right Cyan-Purple Liquid Blob */
+    .sphere-right-blob {
+      position: absolute;
+      width: 145px;
+      height: 290px;
+      right: -45px;
+      top: 20%;
+      border-radius: 90px;
+      background: linear-gradient(175deg, #c084fc 0%, #f472b6 40%, #67e8f9 100%);
+      box-shadow: 0 20px 50px rgba(232, 121, 249, 0.52), inset 0 3px 8px rgba(255, 255, 255, 0.7);
+      opacity: 0.90;
+      animation: floatSphere4 14s ease-in-out infinite alternate;
+    }
+
+    /* 5. Bottom Right Soft Magenta Sphere */
+    .sphere-bottom-right {
+      position: absolute;
+      width: 250px;
+      height: 250px;
+      right: -50px;
+      bottom: -30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fbcfe8 0%, #e879f9 60%, #a855f7 100%);
+      box-shadow: 0 20px 60px rgba(232, 121, 249, 0.5);
+      opacity: 0.88;
+    }
+
+    /* 6. Floating Extra Cyan Bubble */
+    .bubble-cyan {
+      position: absolute;
+      width: 75px;
+      height: 75px;
+      left: 18%;
+      top: 14%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #a5f3fc 0%, #38bdf8 60%, #818cf8 100%);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.8);
+      opacity: 0.82;
+      animation: floatBubble1 12s ease-in-out infinite alternate;
+    }
+
+    /* 7. Floating Extra Violet Bubble */
+    .bubble-violet {
+      position: absolute;
+      width: 88px;
+      height: 88px;
+      right: 15%;
+      bottom: 20%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f5d0fe 0%, #c084fc 55%, #9333ea 100%);
+      box-shadow: 0 12px 35px rgba(192, 132, 252, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.8);
+      opacity: 0.82;
+      animation: floatBubble2 13s ease-in-out infinite alternate;
+    }
+
+    /* 8. Dot Matrix Clusters */
+    .dot-matrix {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.8) 2px, transparent 2px);
+      background-size: 14px 14px;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    .dot-matrix.left { top: 12%; left: 3%; }
+    .dot-matrix.right { top: 10%; right: 4%; }
+
+    @keyframes floatSphere1 {
+      0% { transform: translate(-50%, 0) scale(1); }
+      100% { transform: translate(-50%, 28px) scale(1.05); }
+    }
+    @keyframes floatSphere2 {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-32px) rotate(6deg); }
+    }
+    @keyframes floatSphere3 {
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-24px) scale(1.06); }
+    }
+    @keyframes floatSphere4 {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(30px) rotate(-6deg); }
+    }
+    @keyframes floatBubble1 {
+      0% { transform: translateY(0) translateX(0); }
+      100% { transform: translateY(-20px) translateX(12px); }
+    }
+    @keyframes floatBubble2 {
+      0% { transform: translateY(0) translateX(0); }
+      100% { transform: translateY(22px) translateX(-10px); }
+    }
+
+    /* Fixed Clean Header - Zero Overlap & Compact Mobile Friendly */
+    .app-header {
+      height: 48px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1.5px solid var(--glass-border);
+      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.08);
+      z-index: 100;
+      flex-shrink: 0;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c084fc, #9333ea);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      box-shadow: 0 3px 10px rgba(147, 51, 234, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 0.98rem;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #1e112a 0%, #7e22ce 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-mic-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .wake-word-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(147, 51, 234, 0.1);
+      color: #6b21a8;
+      border: 1px solid rgba(147, 51, 234, 0.25);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wake-word-badge:hover {
+      background: rgba(147, 51, 234, 0.18);
+      border-color: #9333ea;
+    }
+
+    .wake-word-badge.wake-active {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      color: #ffffff !important;
+      border-color: #fca5a5 !important;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+      animation: pulse-wake-anim 0.8s infinite alternate;
+      max-width: 105px;
+    }
+
+    @keyframes pulse-wake-anim {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.05); }
+    }
+
+    @media (max-width: 480px) {
+      .wake-word-badge {
+        font-size: 0.70rem;
+        padding: 3px 7px;
+        max-width: 95px;
+      }
+      .brand-name {
+        font-size: 0.92rem;
+      }
+    }
+
+    .voice-live-pill {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(30, 17, 42, 0.95);
+      color: #ffffff;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      z-index: 99999;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+      border: 1.5px solid rgba(192, 132, 252, 0.6);
+      backdrop-filter: blur(14px);
+      letter-spacing: 0.2px;
+    }
+    .voice-live-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .voice-live-pill.armed {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      border-color: #fca5a5 !important;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.85);
+      animation: pulse-wake-anim 0.8s infinite alternate;
+    }
+
+    .voice-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 7px rgba(16, 185, 129, 0.8);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .voice-status-dot.speaking {
+      background: #9333ea;
+      box-shadow: 0 0 12px rgba(147, 51, 234, 1);
+      transform: scale(1.3);
+    }
+
+    .mic-button {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #c084fc, #9333ea);
+      color: #fff;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(147, 51, 234, 0.35);
+      flex-shrink: 0;
+    }
+    .mic-button:active {
+      transform: scale(0.92);
+    }
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(147, 51, 234, 0.35);
+    }
+    .mic-button:active {
+      transform: scale(0.92);
+    }
+
+    /* Desktop Navigation (Completely hidden on mobile) */
+    .desktop-nav {
+      display: none;
+    }
+    @media (min-width: 860px) {
+      .desktop-nav {
+        display: flex;
+        gap: 8px;
+      }
+      .desktop-nav a {
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--text-dark);
+        padding: 6px 14px;
+        border-radius: 14px;
+        transition: background 0.2s ease;
+      }
+      .desktop-nav a.active, .desktop-nav a:hover {
+        background: rgba(147, 51, 234, 0.15);
+        color: var(--text-purple);
+      }
+    }
+
+    /* Main Viewport Container - 100dvh Exact Fit with Smooth Page Entrance */
+    #main-content {
+      height: calc(100% - 48px);
+      height: calc(100dvh - 48px);
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 10px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      overflow: hidden !important;
+      animation: pageEntrance 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes pageEntrance {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Global App Launch Smooth Transition Overlay */
+    .app-launch-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.96) 0%, rgba(245, 233, 255, 0.97) 50%, rgba(230, 205, 255, 0.98) 100%);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      z-index: 99999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.05);
+      transition: opacity 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .app-launch-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .launch-spinner-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .launch-glow-backdrop {
+      position: absolute;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, rgba(147, 51, 234, 0.15) 60%, transparent 100%);
+      filter: blur(24px);
+      z-index: 1;
+      animation: pulseGlow 1.4s ease-in-out infinite alternate;
+    }
+
+    .launch-icon-wrapper {
+      width: 104px;
+      height: 104px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #ffffff, #f3e8ff);
+      box-shadow: 0 16px 45px rgba(147, 51, 234, 0.38), inset 0 2px 6px rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transform: scale(0.6);
+      opacity: 0;
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease;
+    }
+
+    .app-launch-overlay.active .launch-icon-wrapper {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .launch-icon {
+      font-size: 3.8rem;
+      line-height: 1;
+      display: inline-block;
+    }
+
+    .launch-ripple-ring {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      border-radius: 50%;
+      border: 2px solid rgba(147, 51, 234, 0.45);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .app-launch-overlay.active .launch-ripple-ring.ring-1 {
+      width: 130px; height: 130px;
+      animation: rippleExpand 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+    .app-launch-overlay.active .launch-ripple-ring.ring-2 {
+      width: 175px; height: 175px;
+      animation: rippleExpand 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite 0.25s;
+    }
+    .app-launch-overlay.active .launch-ripple-ring.ring-3 {
+      width: 225px; height: 225px;
+      animation: rippleExpand 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite 0.5s;
+    }
+
+    @keyframes rippleExpand {
+      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.4); opacity: 0; }
+    }
+    @keyframes pulseGlow {
+      0% { transform: scale(0.9); opacity: 0.4; }
+      100% { transform: scale(1.15); opacity: 0.8; }
+    }
+
+    .launch-title {
+      margin-top: 22px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #1e112a;
+      letter-spacing: -0.4px;
+      z-index: 2;
+    }
+
+    .launch-sub {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #7e22ce;
+      z-index: 2;
+    }
+
+    /* Floating Language Change Toast (Non-intrusive bottom snackbar) */
+    .lang-toast-pill {
+      position: fixed;
+      bottom: 75px;
+      left: 50%;
+      transform: translateX(-50%) translateY(15px) scale(0.9);
+      background: rgba(15, 8, 30, 0.94);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      padding: 7px 18px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 999999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .lang-toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* Universal Responsive Sub-Header for all modules */
+    .sub-header-bar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      padding: 0 2px !important;
+      margin-bottom: 4px !important;
+      flex-shrink: 0 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    .btn-back {
+      text-decoration: none !important;
+      font-size: 0.82rem !important;
+      font-weight: 800 !important;
+      color: #6b21a8 !important;
+      background: rgba(255, 255, 255, 0.92) !important;
+      border: 1.5px solid var(--glass-border) !important;
+      padding: 5px 11px !important;
+      border-radius: 14px !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.12) !important;
+    }
+
+    .sub-title {
+      font-size: 0.90rem !important;
+      font-weight: 900 !important;
+      color: #1f1235 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      flex: 1 1 auto !important;
+      margin: 0 !important;
+      padding: 0 4px !important;
+    }
+
+    .btn-replay {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      border-radius: 50% !important;
+      border: 1.5px solid var(--glass-border) !important;
+      background: rgba(255, 255, 255, 0.92) !important;
+      font-size: 0.95rem !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.12) !important;
+    }
+
+    /* Global Emergency SOS Modal */
+    .global-sos-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: rgba(15, 8, 30, 0.90);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      z-index: 9999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+      animation: fadeInModal 0.2s ease-out;
+    }
+    .global-sos-card {
+      background: rgba(255, 255, 255, 0.98);
+      border: 3.5px solid #dc2626;
+      border-radius: 28px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(220, 38, 38, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+    }
+    .sos-alarm-pulse {
+      font-size: 3.6rem;
+      animation: sosShake 0.6s infinite alternate;
+    }
+    @keyframes sosShake {
+      from { transform: scale(1); }
+      to { transform: scale(1.18); }
+    }
+    @keyframes fadeInModal {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .global-sos-btn {
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 900;
+      padding: 12px 14px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Atmospheric Glowing Spheres & Floating Gradient Bubbles -->
+  <div class="bg-spheres-container" aria-hidden="true">
+    <div class="sphere-top-center"></div>
+    <div class="sphere-left-pill"></div>
+    <div class="sphere-bottom-left"></div>
+    <div class="sphere-right-blob"></div>
+    <div class="sphere-bottom-right"></div>
+    <div class="bubble-cyan"></div>
+    <div class="bubble-violet"></div>
+    <div class="dot-matrix left"></div>
+    <div class="dot-matrix right"></div>
+  </div>
+
+  <!-- Clean Top Bar -->
+  <header class="app-header" role="banner">
+    <a href="/" class="brand-link" aria-label="Home">
+      <div class="brand-icon">💎</div>
+      <span class="brand-name">AI SMART ASSIST</span>
+    </a>
+
+    <!-- Desktop Nav Links -->
+    <nav class="desktop-nav" aria-label="Desktop Navigation">
+      <a href="/" class="{% if active_page == 'home' %}active{% endif %}">🏠 Home</a>
+      <a href="/currency" class="{% if active_page == 'currency' %}active{% endif %}">💵 Currency</a>
+      <a href="/objects" class="{% if active_page == 'objects' %}active{% endif %}">🔍 Objects</a>
+      <a href="/bills" class="{% if active_page == 'bills' %}active{% endif %}">🧾 Bills</a>
+      <a href="/emergency" style="color: #dc2626;">🚨 SOS</a>
+    </nav>
+
+    <!-- Sleek Mic Button & Su Zai Zai Wake Badge -->
+    <div class="header-mic-pill" title="Su Zai Zai Voice Assistant">
+      <span id="wakeWordStatus" class="wake-word-badge" onclick="window.voiceAssistant.toggleListening()">
+        🎙️ <b>Su Zai Zai</b> (Say "Hey Zai Zai")
+      </span>
+      <div id="voiceIndicator" class="voice-status-dot" title="Voice Status"></div>
+      <button type="button" class="mic-button" onclick="window.voiceAssistant.toggleListening()" aria-label="Voice Mic" title="Tap to talk to Su Zai Zai">
+        🎙️
+      </button>
+    </div>
+  </header>
+
+  <!-- Single Viewport Main Content (Zero Scroll) -->
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Global Floating Language Notification Toast -->
+  <div id="languageToast" class="lang-toast-pill" role="status" aria-live="assertive"></div>
+
+  <!-- Global High-Priority Emergency SOS Overlay -->
+  <div id="globalSosOverlay" class="global-sos-overlay" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="globalSosTitle">
+    <div class="global-sos-card">
+      <div class="sos-alarm-pulse">🚨</div>
+      <h2 id="globalSosTitle" style="color: #dc2626; font-size: 1.65rem; font-weight: 900; margin: 8px 0;">EMERGENCY SOS!</h2>
+      <div style="background: rgba(220, 38, 38, 0.1); border: 2px solid #dc2626; padding: 10px 14px; border-radius: 16px; margin-bottom: 12px; width: 100%;">
+        <span style="font-size: 0.88rem; font-weight: 800; color: #4b5563;">EMERGENCY CONTACT:</span><br>
+        <strong id="globalSosRecipientDisplay" style="font-size: 1.25rem; color: #dc2626; font-weight: 900; letter-spacing: 0.5px;">Configured Emergency Contact</strong>
+      </div>
+      <p id="globalSosStatusText" style="font-size: 0.98rem; font-weight: 700; color: #1e112a; margin-bottom: 14px; line-height: 1.4;">
+        Capturing live GPS coordinates &amp; dispatching automatic SMS via TextBee Android Gateway...
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+        <button type="button" onclick="dismissGlobalSOS()" class="global-sos-btn" style="background: #1f1235; color: #ffffff; border: none; font-size: 1rem; padding: 12px; border-radius: 14px; font-weight: 900;">
+          Dismiss Alert
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global App Launch Smooth Transition Overlay -->
+  <div id="appLaunchTransition" class="app-launch-overlay" aria-hidden="true">
+    <div class="launch-spinner-box">
+      <div class="launch-glow-backdrop"></div>
+      <div class="launch-icon-wrapper" id="launchIconWrapper">
+        <span class="launch-icon" id="launchIcon">💎</span>
+      </div>
+      <div class="launch-ripple-ring ring-1"></div>
+      <div class="launch-ripple-ring ring-2"></div>
+      <div class="launch-ripple-ring ring-3"></div>
+      <div class="launch-title" id="launchTitle">Opening...</div>
+      <div class="launch-sub" id="launchSub">AI Smart Assist</div>
+    </div>
+  </div>
+
+  <script>
+    // Global Smooth App Launch Transition
+    window.openAppWithTransition = function(url, icon = '💎', labelEn = 'Opening...', labelTa = 'திறக்கப்படுகிறது...') {
+      const overlay = document.getElementById('appLaunchTransition');
+      const iconEl = document.getElementById('launchIcon');
+      const titleEl = document.getElementById('launchTitle');
+      const subEl = document.getElementById('launchSub');
+      const lang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || localStorage.getItem('app_language') || 'ta';
+      
+      if (iconEl) iconEl.textContent = icon;
+      if (titleEl) titleEl.textContent = (lang === 'ta') ? labelTa : labelEn;
+      if (subEl) subEl.textContent = (lang === 'ta') ? labelEn : "AI Smart Assist";
+
+      // Highlight matched tile on screen if available
+      const matchedTile = document.querySelector(`[data-url="${url}"]`);
+      if (matchedTile) {
+        matchedTile.classList.add('tile-launching');
+      }
+
+      if (overlay) {
+        overlay.classList.add('active');
+      }
+
+      // Smooth transition dispatch
+      setTimeout(() => {
+        window.location.href = url;
+      }, 360);
+    };
+
+    // Auto-intercept Back to Home clicks
+    document.addEventListener('click', (e) => {
+      const backBtn = e.target.closest('.btn-back');
+      if (backBtn && backBtn.getAttribute('href') === '/') {
+        e.preventDefault();
+        if (window.voiceAssistant) {
+          const lang = window.voiceAssistant.currentLanguage || 'ta';
+          window.voiceAssistant.speak(lang === 'ta' ? "முகப்பு பக்கம் திறக்கப்படுகிறது." : "Opening Home.");
+        }
+        window.openAppWithTransition('/', '🏠', 'Opening Home...', 'முகப்பு பக்கம் திறக்கப்படுகிறது...');
+      }
+    });
+  </script>
+
+  <!-- Hidden Voice Helper Elements for speech.js compatibility -->
+  <span id="voiceStatusText" style="display: none;">Ready</span>
+
+  <script src="/static/js/speech.js?v=20.0"></script>
+  <script src="/static/js/camera.js?v=12.0"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

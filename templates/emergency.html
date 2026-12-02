@@ -1,0 +1,862 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency SOS – TextBee Automated SMS{% endblock %}
+
+{% block content %}
+<div class="page-flex-layout">
+
+  <!-- Compact Top Bar -->
+  <div class="sub-header-bar">
+    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title" style="color: #dc2626;">🚨 Emergency SOS</div>
+    <button class="btn-replay" onclick="triggerSOS()" title="Trigger Emergency SOS" aria-label="Trigger SOS">🔔</button>
+  </div>
+
+  <!-- Giant SOS Touch Button Center Area -->
+  <div class="sos-center-area">
+    <button id="mainSosBtn" class="giant-sos-circle state-ready" onclick="triggerSOS()" aria-label="Trigger Emergency SOS">
+      <div class="sos-icon" id="sosBtnIcon">🚨</div>
+      <div class="sos-label" id="sosBtnLabel">SOS</div>
+      <div class="sos-sub" id="sosBtnSub">EMERGENCY</div>
+    </button>
+  </div>
+
+  <!-- Real-Time SOS Dispatch Status Card -->
+  <div class="result-readout-card" id="sosLogCard" style="border-color: rgba(239, 68, 68, 0.4);" aria-live="assertive">
+    <div class="readout-top-row">
+      <div class="readout-denom" id="sosTitle" style="color: #dc2626; font-size: 1.25rem;">🚨 SOS – EMERGENCY</div>
+      <span class="confidence-pill" id="sosBadge" style="background: rgba(239, 68, 68, 0.15); color: #dc2626; border-color: rgba(239, 68, 68, 0.3);">Ready</span>
+    </div>
+
+    <!-- Concerned Person / Guardian Details Section (populated from backend) -->
+    <div class="guardian-details-card" id="guardianDetailsCard">
+      <div class="guardian-row">
+        <span class="guardian-label">👤 Emergency Contact:</span>
+        <strong class="guardian-val" id="guardianNameVal">Configured Contact</strong>
+      </div>
+      <div class="guardian-row">
+        <span class="guardian-label">📱 Target Number:</span>
+        <strong class="guardian-val" id="guardianPhoneVal" style="color: #dc2626; font-size: 1.05rem;">Loading...</strong>
+      </div>
+      <div class="guardian-row">
+        <span class="guardian-label">🏷️ Relationship:</span>
+        <strong class="guardian-val" id="guardianRelVal">Primary Contact</strong>
+      </div>
+    </div>
+    
+    <div class="readout-speech" id="sosSpeechText" style="color: #1f1235; font-size: 0.95rem;">
+      Say "Send SOS", "Emergency", or "Help me" — or tap the red SOS button to send an automatic SMS via TextBee.
+    </div>
+
+    <!-- Mock Mode Simulation Alert Banner -->
+    <div id="mockModeBanner" class="mock-alert-banner" style="display: none;">
+      <div class="mock-banner-title">⚠️ TEST / MOCK MODE</div>
+      <div class="mock-banner-sub">Payload validated. SMS is simulated locally and NOT sent over cellular networks.</div>
+    </div>
+
+    <!-- TextBee Gateway Delivery Status Card -->
+    <div class="channel-card" id="smsCard" style="display: none;">
+      <div class="channel-header">
+        <span class="channel-icon">📱</span>
+        <span class="channel-name">TextBee Android SMS Gateway</span>
+        <span class="channel-pill" id="smsPill">Ready</span>
+      </div>
+      <div class="channel-detail" id="smsDetail">Waiting for dispatch...</div>
+    </div>
+
+    <!-- Location Status Line -->
+    <div id="locationStatusLine" class="location-status-line" style="display: none;">
+      <span id="locationStatusText">📍 Location: Acquiring GPS...</span>
+    </div>
+
+    <!-- Admin Gateway Status & Controlled Live Test Box -->
+    <details class="admin-test-details" id="adminTestSection">
+      <summary class="admin-test-summary">🛠️ TextBee Gateway Status &amp; Admin Console</summary>
+      <div class="admin-test-content">
+        <div class="admin-status-row">
+          <span>Android Gateway:</span>
+          <strong id="adminGatewayText" style="color: #059669;">Checking status...</strong>
+        </div>
+        <div class="admin-status-row">
+          <span>Current Mode:</span>
+          <strong id="adminModeText" style="color: #d97706;">Checking...</strong>
+        </div>
+        <div class="admin-status-row">
+          <span>Configured Recipient:</span>
+          <strong id="adminRecipientText" style="color: #dc2626;">Backend Env</strong>
+        </div>
+        <div class="admin-preview-box">
+          <span style="font-size: 0.72rem; color: #6b7280; font-weight: 800;">EXACT SMS PREVIEW:</span>
+          <pre id="adminSmsPreviewText" class="sms-preview-pre">EMERGENCY SOS ALERT!
+
+A visually impaired person needs immediate assistance.
+
+Current Location:
+https://www.google.com/maps?q=13.082700,80.270700
+
+Please contact them immediately.
+
+This is an automated emergency alert.</pre>
+        </div>
+        <button type="button" class="btn-admin-live-send" id="btnAdminLiveSend" onclick="executeControlledLiveTest()">
+          ⚡ Send Controlled Live Test SMS (TextBee)
+        </button>
+        <div id="adminLiveResult" class="admin-live-result" style="display: none;"></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Action Footer -->
+  <div class="action-footer">
+    <a href="/" class="btn-voice-call" aria-label="Return to Home Screen">
+      🏠 Back to Home Screen
+    </a>
+  </div>
+
+</div>
+
+<style>
+  .page-flex-layout {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .sub-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    flex-shrink: 0;
+  }
+
+  .btn-back {
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #dc2626;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1.5px solid var(--glass-border);
+    padding: 6px 14px;
+    border-radius: 18px;
+    transition: transform 0.15s ease;
+  }
+  .btn-back:active { transform: scale(0.95); }
+
+  .sub-title {
+    font-size: 1.15rem;
+    font-weight: 900;
+  }
+
+  .btn-replay {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-replay:active { transform: scale(0.92); }
+
+  .sos-center-area {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .giant-sos-circle {
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    border: 6px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.3s ease;
+  }
+  .giant-sos-circle:active {
+    transform: scale(0.94);
+  }
+
+  .giant-sos-circle.state-ready {
+    background: radial-gradient(circle at 35% 35%, #ef4444 0%, #b91c1c 85%);
+    box-shadow: 0 0 45px rgba(239, 68, 68, 0.6), inset 0 4px 14px rgba(255, 255, 255, 0.4);
+    animation: sosPulse 1.8s infinite;
+  }
+
+  .giant-sos-circle.state-sending {
+    background: radial-gradient(circle at 35% 35%, #f59e0b 0%, #d97706 85%);
+    box-shadow: 0 0 50px rgba(245, 158, 11, 0.7);
+    animation: sosSpinPulse 1.2s infinite;
+  }
+
+  .giant-sos-circle.state-success {
+    background: radial-gradient(circle at 35% 35%, #10b981 0%, #047857 85%);
+    box-shadow: 0 0 45px rgba(16, 185, 129, 0.7);
+  }
+
+  .giant-sos-circle.state-failure {
+    background: radial-gradient(circle at 35% 35%, #dc2626 0%, #7f1d1d 85%);
+    box-shadow: 0 0 45px rgba(220, 38, 38, 0.7);
+  }
+
+  .giant-sos-circle.state-cooldown {
+    background: radial-gradient(circle at 35% 35%, #6b7280 0%, #374151 85%);
+    box-shadow: 0 0 25px rgba(107, 114, 128, 0.5);
+    cursor: not-allowed;
+  }
+
+  @keyframes sosPulse {
+    0% { transform: scale(1); box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
+    50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(239, 68, 68, 0.85); }
+    100% { transform: scale(1); box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
+  }
+
+  @keyframes sosSpinPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  .sos-icon { font-size: 2.8rem; }
+  .sos-label { font-size: 2.2rem; font-weight: 900; color: #ffffff; letter-spacing: 2px; }
+  .sos-sub { font-size: 0.82rem; font-weight: 800; color: rgba(255, 255, 255, 0.9); letter-spacing: 1px; }
+
+  .result-readout-card {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(25px);
+    border: 2px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.12);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 48vh;
+    overflow-y: auto;
+  }
+
+  .readout-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .confidence-pill {
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 14px;
+    border: 1.5px solid transparent;
+  }
+
+  .guardian-details-card {
+    background: rgba(239, 68, 68, 0.05);
+    border: 1.5px solid rgba(239, 68, 68, 0.2);
+    border-radius: 12px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .guardian-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+  }
+
+  .guardian-label {
+    color: #4b5563;
+    font-weight: 700;
+  }
+
+  .guardian-val {
+    color: #1f1235;
+    font-weight: 800;
+  }
+
+  .readout-speech {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  /* Mock Alert Banner */
+  .mock-alert-banner {
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mock-banner-title {
+    color: #b45309;
+    font-size: 0.82rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+  .mock-banner-sub {
+    color: #92400e;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  /* Fast2SMS Channel Card */
+  .channel-card {
+    background: rgba(15, 8, 30, 0.04);
+    border: 1.5px solid rgba(15, 8, 30, 0.12);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .channel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .channel-name {
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: #1f1235;
+    flex: 1;
+    margin-left: 6px;
+  }
+
+  .channel-pill {
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+  }
+  .channel-pill.success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.4);
+  }
+  .channel-pill.simulated {
+    background: rgba(245, 158, 11, 0.15);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.4);
+  }
+  .channel-pill.failed {
+    background: rgba(239, 68, 68, 0.15);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  .channel-detail {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4b5563;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .location-status-line {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0891b2;
+    padding: 4px 6px;
+    background: rgba(6, 182, 212, 0.08);
+    border-radius: 8px;
+    border: 1px solid rgba(6, 182, 212, 0.2);
+  }
+
+  /* Admin Controlled Live Test Box */
+  .admin-test-details {
+    margin-top: 4px;
+    background: rgba(15, 8, 30, 0.03);
+    border: 1.5px dashed rgba(15, 8, 30, 0.2);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+  .admin-test-summary {
+    font-weight: 800;
+    color: #4b5563;
+    cursor: pointer;
+    user-select: none;
+  }
+  .admin-test-content {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .admin-status-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+  }
+  .admin-preview-box {
+    background: #ffffff;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  .sms-preview-pre {
+    margin: 2px 0 0 0;
+    font-family: inherit;
+    font-size: 0.74rem;
+    color: #1f1235;
+    white-space: pre-wrap;
+    line-height: 1.25;
+  }
+  .btn-admin-live-send {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .btn-admin-live-send:active { transform: scale(0.97); }
+  .admin-live-result {
+    font-size: 0.75rem;
+    padding: 6px;
+    border-radius: 8px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #166534;
+    word-break: break-word;
+  }
+
+  .action-footer {
+    flex-shrink: 0;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .btn-voice-call {
+    width: 100%;
+    min-height: 48px;
+    background: linear-gradient(135deg, #1f1235 0%, #311b4f 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 900;
+    border: 2px solid var(--glass-border);
+    border-radius: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-sizing: border-box;
+    box-shadow: 0 4px 14px rgba(31, 18, 53, 0.3);
+    transition: transform 0.15s ease;
+  }
+  .btn-voice-call:active { transform: scale(0.97); }
+
+  @media (max-width: 480px) {
+    .giant-sos-circle { width: 180px; height: 180px; }
+    .sos-icon { font-size: 2.4rem; }
+    .sos-label { font-size: 1.8rem; }
+    .btn-voice-call { min-height: 46px; font-size: 0.92rem; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let isSending = false;
+  let cooldownTimer = null;
+  let cooldownRemaining = 0;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadAdminStatus();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('auto') === 'true') {
+      setTimeout(() => { triggerSOS(); }, 350);
+    } else {
+      if (window.voiceAssistant) {
+        setTimeout(() => {
+          const lang = window.voiceAssistant.currentLanguage || 'en';
+          const msg = (lang === 'ta')
+            ? "அவசர உதவி பக்கம் தயார்."
+            : "Emergency SOS ready. Say Send SOS or tap the red button to send an emergency SMS.";
+          window.voiceAssistant.speak(msg, lang);
+        }, 300);
+      }
+    }
+  });
+
+  async function loadAdminStatus() {
+    try {
+      const res = await fetch('/api/admin/sos-status');
+      const data = await res.json();
+      if (data.success) {
+        const gw = data.gateway_status || {};
+        const guardian = data.guardian || {};
+        const gatewayEl = document.getElementById('adminGatewayText');
+        const modeEl = document.getElementById('adminModeText');
+        const previewEl = document.getElementById('adminSmsPreviewText');
+        const recipientEl = document.getElementById('adminRecipientText');
+        const guardianNameEl = document.getElementById('guardianNameVal');
+        const guardianPhoneEl = document.getElementById('guardianPhoneVal');
+        const guardianRelEl = document.getElementById('guardianRelVal');
+
+        if (guardianNameEl && guardian.name) guardianNameEl.textContent = guardian.name;
+        if (guardianPhoneEl && (data.recipient_masked || guardian.phone_masked)) {
+          guardianPhoneEl.textContent = data.recipient_masked || guardian.phone_masked;
+        }
+        if (guardianRelEl && guardian.relationship) guardianRelEl.textContent = guardian.relationship;
+        if (recipientEl && data.recipient_masked) recipientEl.textContent = data.recipient_masked;
+
+        if (gatewayEl) {
+          if (gw.gateway_online === true) {
+            gatewayEl.textContent = `ONLINE (${gw.status || 'Active'})`;
+            gatewayEl.style.color = "#059669";
+          } else if (gw.gateway_online === false) {
+            gatewayEl.textContent = `OFFLINE (${gw.status || 'Unreachable'})`;
+            gatewayEl.style.color = "#dc2626";
+          } else {
+            gatewayEl.textContent = gw.detail || "Check TextBee Configuration";
+            gatewayEl.style.color = "#d97706";
+          }
+        }
+        if (modeEl) {
+          modeEl.textContent = data.mock_mode_active ? "MOCK MODE (Safe - No Real SMS)" : "LIVE MODE (TextBee Real SMS Active)";
+          modeEl.style.color = data.mock_mode_active ? "#d97706" : "#dc2626";
+        }
+        if (previewEl && data.preview_sms) {
+          previewEl.textContent = data.preview_sms;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load admin status", e);
+    }
+  }
+
+  async function executeControlledLiveTest() {
+    const confirmed = confirm("CONFIRMATION REQUIRED:\n\nDo you want to send 1 REAL Emergency SMS to the configured backend SOS_PHONE_NUMBER via TextBee Android Gateway?");
+    if (!confirmed) return;
+
+    const btn = document.getElementById('btnAdminLiveSend');
+    const resultBox = document.getElementById('adminLiveResult');
+    if (btn) btn.disabled = true;
+    if (resultBox) {
+      resultBox.style.display = 'block';
+      resultBox.textContent = "Connecting to TextBee Android SMS Gateway...";
+      resultBox.style.background = "#fef3c7";
+      resultBox.style.color = "#92400e";
+    }
+
+    try {
+      const res = await fetch('/api/admin/sos-test-live', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          confirm_live_dispatch: true
+        })
+      });
+      const data = await res.json();
+      if (btn) btn.disabled = false;
+
+      if (data.success) {
+        resultBox.style.background = "#f0fdf4";
+        resultBox.style.color = "#166534";
+        resultBox.innerHTML = `<strong>✓ SMS ACCEPTED BY TEXTBEE (${data.delivery_state || 'API_ACCEPTED'})</strong><br>Batch ID: <code>${data.sms_batch_id || 'N/A'}</code><br>Recipient: <strong>${data.recipient_masked || 'Configured Contact'}</strong>`;
+        loadAdminStatus();
+      } else {
+        resultBox.style.background = "#fef2f2";
+        resultBox.style.color = "#991b1b";
+        resultBox.innerHTML = `<strong>✗ ${data.delivery_state || 'FAILED'}:</strong> ${data.error || 'TextBee gateway could not confirm SMS'}`;
+      }
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      if (resultBox) {
+        resultBox.style.background = "#fef2f2";
+        resultBox.style.color = "#991b1b";
+        resultBox.textContent = "Network error while connecting to TextBee test API.";
+      }
+    }
+  }
+
+  async function triggerSOS() {
+    if (isSending) return;
+    if (cooldownRemaining > 0) {
+      announceCooldown(cooldownRemaining);
+      return;
+    }
+
+    isSending = true;
+
+    const titleEl = document.getElementById('sosTitle');
+    const badgeEl = document.getElementById('sosBadge');
+    const speechEl = document.getElementById('sosSpeechText');
+    const smsCard = document.getElementById('smsCard');
+    const locLine = document.getElementById('locationStatusLine');
+    const locText = document.getElementById('locationStatusText');
+
+    // Button UI: SENDING state
+    setButtonState('sending', '⏳', 'SOS', 'SENDING...');
+    titleEl.textContent = "Sending Emergency SMS...";
+    badgeEl.textContent = "SENDING";
+    badgeEl.style.background = "#f59e0b";
+    badgeEl.style.color = "#ffffff";
+    speechEl.textContent = "Acquiring live GPS & dispatching SMS via TextBee Android Gateway...";
+
+    if (smsCard) smsCard.style.display = 'flex';
+    if (locLine) {
+      locLine.style.display = 'block';
+      locText.textContent = "📍 Location: Acquiring GPS coordinates...";
+    }
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    if (window.voiceAssistant) {
+      const prompt = (curLang === 'ta')
+        ? "அவசர குறுஞ்செய்தி அனுப்பப்படுகிறது."
+        : "Sending emergency SMS alert.";
+      window.voiceAssistant.speak(prompt, curLang);
+    }
+
+    // 1. Acquire GPS Location (2.5s timeout, non-blocking)
+    let userLat = null;
+    let userLng = null;
+    let hasCoords = false;
+
+    if (navigator.geolocation) {
+      try {
+        const pos = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("GPS_TIMEOUT")), 2500);
+          navigator.geolocation.getCurrentPosition(
+            (p) => { clearTimeout(timer); resolve(p); },
+            (err) => { clearTimeout(timer); reject(err); },
+            { enableHighAccuracy: true, timeout: 2500, maximumAge: 30000 }
+          );
+        });
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        hasCoords = true;
+      } catch (err) {
+        hasCoords = false;
+      }
+    }
+
+    let noGpsSpokenAt = 0;
+    if (hasCoords) {
+      const mapsUrl = `https://www.google.com/maps?q=${userLat.toFixed(5)},${userLng.toFixed(5)}`;
+      locText.innerHTML = `📍 GPS Acquired: <a href="${mapsUrl}" target="_blank" style="color: #0891b2; font-weight: 800;">${userLat.toFixed(4)}, ${userLng.toFixed(4)}</a>`;
+    } else {
+      locText.textContent = "📍 Location: Unavailable (sending SOS without location)";
+      if (window.voiceAssistant) {
+        noGpsSpokenAt = Date.now();
+        const noGpsMsg = (curLang === 'ta')
+          ? "இருப்பிடம் கிடைக்கவில்லை. இருப்பிடம் இல்லாமல் அவசர எச்சரிக்கை அனுப்பப்படுகிறது."
+          : "Location is unavailable. Sending emergency alert without location.";
+        window.voiceAssistant.speak(noGpsMsg, curLang);
+      }
+    }
+
+    // 2. Dispatch to Backend TextBee Endpoint
+    try {
+      const res = await fetch('/api/sos/send', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          latitude: userLat,
+          longitude: userLng
+        })
+      });
+
+      const data = await res.json();
+      isSending = false;
+
+      // Handle Cooldown / Rate Limiting from backend (HTTP 429)
+      if (res.status === 429 || data.cooldown_active) {
+        const waitSecs = data.seconds_remaining || 15;
+        setButtonState('cooldown', '⏳', 'SOS', `WAIT ${waitSecs}s`);
+        titleEl.textContent = "Cooldown Active";
+        badgeEl.textContent = "COOLDOWN";
+        badgeEl.style.background = "#6b7280";
+        badgeEl.style.color = "#ffffff";
+        speechEl.textContent = `Please wait ${waitSecs}s before sending another emergency alert.`;
+        startCooldownTimer(waitSecs);
+        return;
+      }
+
+      if (noGpsSpokenAt > 0) {
+        const spokenElapsed = Date.now() - noGpsSpokenAt;
+        if (spokenElapsed < 2500) {
+          await new Promise(r => setTimeout(r, 2500 - spokenElapsed));
+        }
+      }
+
+      handleDispatchResponse(data, res.ok);
+      startCooldownTimer(15);
+
+    } catch (err) {
+      isSending = false;
+      setButtonState('failure', '✗', 'SOS', 'FAILED');
+      titleEl.textContent = "Emergency Alert Failed";
+      badgeEl.textContent = "FAILURE";
+      badgeEl.style.background = "#dc2626";
+      badgeEl.style.color = "#ffffff";
+      speechEl.textContent = "Your emergency alert could not be sent. Please try again.";
+      if (window.voiceAssistant) {
+        const failMsg = (curLang === 'ta')
+          ? "உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
+          : "Your emergency alert could not be sent. Please try again.";
+        window.voiceAssistant.speak(failMsg, curLang);
+      }
+      startCooldownTimer(5);
+    }
+  }
+
+  function handleDispatchResponse(data, isHttpOk) {
+    const titleEl = document.getElementById('sosTitle');
+    const badgeEl = document.getElementById('sosBadge');
+    const speechEl = document.getElementById('sosSpeechText');
+    const mockBanner = document.getElementById('mockModeBanner');
+    const smsPill = document.getElementById('smsPill');
+    const smsDetail = document.getElementById('smsDetail');
+
+    const isMock = Boolean(data.is_mock);
+    const overallSent = Boolean(data.success);
+    const deliveryState = data.delivery_state || (overallSent ? "API_ACCEPTED" : "FAILED");
+    const batchId = data.sms_batch_id || "N/A";
+    const recipient = data.recipient_masked || "Configured Contact";
+
+    if (mockBanner) {
+      mockBanner.style.display = isMock ? 'flex' : 'none';
+    }
+
+    if (smsPill && smsDetail) {
+      if (deliveryState === "GATEWAY_OFFLINE") {
+        smsPill.className = "channel-pill failed";
+        smsPill.textContent = "GATEWAY OFFLINE";
+        smsDetail.innerHTML = `<strong>Status:</strong> Android SMS Gateway Offline<br><strong>Batch ID:</strong> ${batchId}<br><strong>Note:</strong> ${data.error || 'Alert queued or not confirmed by phone.'}`;
+      } else if (overallSent) {
+        smsPill.className = isMock ? "channel-pill simulated" : "channel-pill success";
+        smsPill.textContent = isMock ? `MOCK (${deliveryState})` : deliveryState;
+        smsDetail.innerHTML = `<strong>Gateway:</strong> ${data.provider || 'TextBee'}<br><strong>State:</strong> ${deliveryState}<br><strong>Batch ID:</strong> ${batchId}<br><strong>Recipient:</strong> ${recipient}`;
+      } else {
+        smsPill.className = "channel-pill failed";
+        smsPill.textContent = "✗ FAILED";
+        smsDetail.innerHTML = `<strong>Provider Error:</strong> ${data.error || 'Failed to dispatch SMS'}`;
+      }
+    }
+
+    if (deliveryState === "GATEWAY_OFFLINE") {
+      setButtonState('failure', '⚠️', 'SOS', 'OFFLINE');
+      titleEl.textContent = "⚠️ Gateway Offline";
+      badgeEl.textContent = "OFFLINE";
+      badgeEl.style.background = "#d97706";
+      badgeEl.style.color = "#ffffff";
+      speechEl.innerHTML = `<span style="color: #b45309; font-weight: 800;">Emergency SMS gateway is offline. Your alert could not be confirmed.</span>`;
+    } else if (overallSent) {
+      const stateLabel = deliveryState === "SMS_DELIVERED" ? "SMS DELIVERED" : (deliveryState === "SMS_SENT" ? "SMS SENT" : "API ACCEPTED");
+      setButtonState('success', '✓', 'SOS', isMock ? 'MOCK OK' : stateLabel);
+      titleEl.innerHTML = isMock ? `✓ [MOCK] ${stateLabel}` : `✓ ${stateLabel}`;
+      badgeEl.textContent = isMock ? "SIMULATED" : stateLabel;
+      badgeEl.style.background = isMock ? "#f59e0b" : "#10b981";
+      badgeEl.style.color = "#ffffff";
+      speechEl.innerHTML = isMock
+        ? `<span style="color: #b45309; font-weight: 800;">[MOCK SIMULATION] TextBee SMS payload accepted (${deliveryState}) for ${recipient}.</span>`
+        : `<span style="color: #047857; font-weight: 800;">Emergency alert status: ${stateLabel} for ${recipient}.</span>`;
+    } else {
+      setButtonState('failure', '✗', 'SOS', 'FAILURE');
+      titleEl.textContent = "Emergency Alert Failed";
+      badgeEl.textContent = "FAILURE";
+      badgeEl.style.background = "#dc2626";
+      badgeEl.style.color = "#ffffff";
+      speechEl.innerHTML = `<span style="color: #dc2626; font-weight: 800;">${data.error || 'Your emergency alert could not be sent. Please try again.'}</span>`;
+    }
+
+    if (window.voiceAssistant) {
+      const curLang = window.voiceAssistant.currentLanguage || 'en';
+      let speech = "";
+      if (deliveryState === "GATEWAY_OFFLINE") {
+        speech = (curLang === 'ta')
+          ? (data.speech_text_ta || "அவசர எஸ்எம்எஸ் சாதனம் ஆஃப்லைனில் உள்ளது. உங்கள் எச்சரிக்கையை உறுதிப்படுத்த முடியவில்லை.")
+          : (data.speech_text || "Emergency SMS gateway is offline. Your alert could not be confirmed.");
+      } else if (overallSent) {
+        speech = (curLang === 'ta')
+          ? (data.speech_text_ta || "உங்கள் அவசர எச்சரிக்கை வெற்றிகரமாக அனுப்பப்பட்டது.")
+          : (data.speech_text || "Your emergency alert has been sent successfully.");
+      } else {
+        speech = (curLang === 'ta')
+          ? (data.speech_text_ta || "உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.")
+          : (data.speech_text || "Your emergency alert could not be sent. Please try again.");
+      }
+      window.voiceAssistant.speak(speech, curLang);
+    }
+  }
+
+  function setButtonState(stateClass, icon, label, sub) {
+    const mainBtn = document.getElementById('mainSosBtn');
+    const btnIcon = document.getElementById('sosBtnIcon');
+    const btnLabel = document.getElementById('sosBtnLabel');
+    const btnSub = document.getElementById('sosBtnSub');
+
+    if (mainBtn) {
+      mainBtn.className = `giant-sos-circle state-${stateClass}`;
+    }
+    if (btnIcon) btnIcon.textContent = icon;
+    if (btnLabel) btnLabel.textContent = label;
+    if (btnSub) btnSub.textContent = sub;
+  }
+
+  function startCooldownTimer(seconds) {
+    cooldownRemaining = seconds;
+    if (cooldownTimer) clearInterval(cooldownTimer);
+
+    const btnSub = document.getElementById('sosBtnSub');
+
+    cooldownTimer = setInterval(() => {
+      cooldownRemaining -= 1;
+      if (cooldownRemaining > 0) {
+        if (btnSub && !isSending) {
+          btnSub.textContent = `WAIT ${cooldownRemaining}s`;
+        }
+      } else {
+        clearInterval(cooldownTimer);
+        cooldownTimer = null;
+        cooldownRemaining = 0;
+        setButtonState('ready', '🚨', 'SOS', 'EMERGENCY');
+      }
+    }, 1000);
+  }
+
+  function announceCooldown(seconds) {
+    if (window.voiceAssistant) {
+      const lang = window.voiceAssistant.currentLanguage || 'ta';
+      const msg = (lang === 'ta')
+        ? `தயவுசெய்து ${seconds} வினாடிகள் காத்திருக்கவும்.`
+        : `Please wait ${seconds} seconds before triggering SOS again.`;
+      window.voiceAssistant.speak(msg, lang);
+    }
+  }
+</script>
+{% endblock %}

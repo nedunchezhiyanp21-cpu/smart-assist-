@@ -1,0 +1,709 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Bill Reading{% endblock %}
+
+{% block content %}
+<div class="page-flex-layout">
+
+  <!-- Compact Top Bar -->
+  <div class="sub-header-bar">
+    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title">🧾 Smart Bill Reader</div>
+    <button class="btn-replay" onclick="speakCurrentBill()" title="Replay voice announcement" aria-label="Replay Voice">🔊</button>
+  </div>
+
+  <!-- Camera Viewport Box -->
+  <div class="camera-viewport-card" id="cameraBox" onclick="handleCameraBoxClick(event)">
+    <video id="cameraFeed" class="camera-stream" playsinline autoplay muted></video>
+    <div class="camera-scan-box" title="Align Bill in Box"></div>
+    <canvas id="snapshotCanvas" style="display: none;"></canvas>
+
+    <!-- Scanning Overlay indicator with 0% -> 100% Progress -->
+    <div id="scanningIndicator" class="scanning-indicator" style="display: none;">
+      <div class="scan-laser-line"></div>
+      <div class="scan-progress-box">
+        <div class="scan-progress-status">
+          <span class="scan-pulse-dot"></span>
+          <span class="scan-status-text" id="billScanStatusText">Reading Bill...</span>
+          <span class="scan-pct-number" id="billScanPctText">0%</span>
+        </div>
+        <div class="scan-bar-track">
+          <div class="scan-bar-fill" id="billScanBarFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activation overlay when camera not streaming -->
+    <div id="cameraStartOverlay" class="camera-start-overlay" style="display: none;">
+      <div class="overlay-icon">📷</div>
+      <div class="overlay-title">Camera Inactive</div>
+      <button type="button" class="btn-overlay-action" onclick="openNativeCameraFilePicker(event)">
+        📸 Open Camera / Take Photo
+      </button>
+    </div>
+  </div>
+
+  <!-- Result Readout Card -->
+  <div class="result-readout-card" id="billResultCard" aria-live="polite">
+    <div class="readout-top-row">
+      <div class="readout-denom" id="billStatusTitle">Show Bill / Receipt</div>
+      <span class="confidence-pill" id="billBadge">Ready</span>
+    </div>
+
+    <!-- Clean Itemized Breakdown Area -->
+    <div class="bill-details-container" id="billDetailsContainer" style="display: none;">
+      <div class="bill-items-scroll" id="billItemsScroll"></div>
+      <div class="bill-calc-summary" id="billCalcSummary"></div>
+    </div>
+
+    <div class="readout-speech" id="billSpeechText" style="display: none;"></div>
+  </div>
+
+  <!-- Large Primary Action Button -->
+  <div class="action-footer">
+    <button class="btn-primary-capture" id="captureActionBtn" onclick="captureAndReadBill()" aria-label="Capture and Read Bill">
+      🧾 Read Bill
+    </button>
+    <input type="file" id="mobileCameraInputBill" accept="image/*" capture="environment" style="display: none;" onchange="handleMobileCaptureBill(event)">
+  </div>
+
+</div>
+
+<style>
+  .page-flex-layout {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .sub-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    flex-shrink: 0;
+  }
+
+  .btn-back {
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #059669;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1.5px solid var(--glass-border);
+    padding: 4px 10px;
+    border-radius: 14px;
+    transition: transform 0.15s ease;
+  }
+  .btn-back:active { transform: scale(0.95); }
+
+  .sub-title {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: #1f1235;
+  }
+
+  .btn-replay {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-replay:active { transform: scale(0.92); }
+
+  .camera-viewport-card {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 52vh;
+    border-radius: 26px;
+    overflow: hidden;
+    background: #0f081e;
+    box-shadow: 0 12px 32px rgba(15, 8, 30, 0.25);
+    border: 2px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .camera-stream {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .camera-scan-box {
+    position: absolute;
+    width: 82%;
+    height: 70%;
+    border: 2.5px dashed rgba(16, 185, 129, 0.85);
+    border-radius: 18px;
+    box-shadow: 0 0 0 9999px rgba(15, 8, 30, 0.35);
+    pointer-events: none;
+  }
+
+  /* Scanning animation */
+  .scanning-indicator {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 8, 30, 0.4);
+  }
+
+  .scan-laser-line {
+    position: absolute;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #10b981, #06b6d4, transparent);
+    box-shadow: 0 0 16px #10b981;
+    animation: laserScan 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes laserScan {
+    0% { top: 15%; }
+    100% { top: 85%; }
+  }
+
+  .scan-progress-box {
+    position: absolute;
+    bottom: 20px;
+    width: 84%;
+    max-width: 320px;
+    background: rgba(15, 8, 30, 0.94);
+    border: 1.5px solid rgba(16, 185, 129, 0.7);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(16, 185, 129, 0.35);
+    border-radius: 18px;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 20;
+  }
+
+  .scan-progress-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .scan-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 10px #10b981;
+    animation: pulseDot 0.8s ease-in-out infinite alternate;
+    flex-shrink: 0;
+  }
+  @keyframes pulseDot {
+    from { opacity: 0.3; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1.25); }
+  }
+
+  .scan-status-text {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #ffffff;
+    flex: 1;
+    margin-left: 8px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .scan-pct-number {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: #34d399;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .scan-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .scan-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #22c55e, #38bdf8);
+    border-radius: 6px;
+    box-shadow: 0 0 10px #10b981;
+    transition: width 0.15s ease-out;
+  }
+
+  .camera-start-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 8, 30, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 10;
+  }
+
+  .overlay-icon { font-size: 1.4rem; }
+  .overlay-title { color: #fff; font-size: 1.05rem; font-weight: 800; }
+
+  .btn-overlay-action {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: 1.5px solid #fff;
+    padding: 8px 16px;
+    border-radius: 16px;
+    font-size: 0.92rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .result-readout-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(25px);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .readout-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .readout-denom {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #1f1235;
+  }
+
+  .confidence-pill {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+    border: 1.5px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .bill-details-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(240, 253, 250, 0.85);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 12px;
+    padding: 8px 10px;
+    max-height: 130px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .bill-items-scroll {
+    max-height: 85px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 4px;
+  }
+
+  .bill-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #1f2937;
+    border-bottom: 1px dashed rgba(16, 185, 129, 0.2);
+    padding-bottom: 2px;
+  }
+
+  .bill-item-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 8px;
+  }
+
+  .bill-item-price {
+    font-weight: 900;
+    color: #047857;
+    flex-shrink: 0;
+  }
+
+  .bill-calc-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.80rem;
+    font-weight: 800;
+    color: #065f46;
+    padding-top: 3px;
+    border-top: 1.5px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .readout-speech {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #047857;
+    line-height: 1.35;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+
+  .action-footer {
+    flex-shrink: 0;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .btn-primary-capture {
+    width: 100%;
+    min-height: 48px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1.08rem;
+    font-weight: 900;
+    border: 1.5px solid #ffffff;
+    border-radius: 18px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    user-select: none;
+    transition: transform 0.15s ease;
+  }
+  .btn-primary-capture:active {
+    transform: scale(0.97);
+  }
+
+  @media (max-width: 480px) {
+    .readout-denom { font-size: 1.25rem; }
+    .readout-speech { font-size: 0.88rem; }
+    .btn-primary-capture { min-height: 46px; font-size: 1.02rem; }
+  }
+  @media (max-width: 380px), (max-height: 680px) {
+    .camera-viewport-card { max-height: 44vh; }
+    .readout-denom { font-size: 1.15rem; }
+    .readout-speech { font-size: 0.82rem; }
+    .btn-primary-capture { min-height: 44px; font-size: 0.95rem; }
+    .sub-title { font-size: 0.92rem; }
+    .btn-back { font-size: 0.78rem; padding: 3px 8px; }
+    .btn-replay { width: 28px; height: 28px; font-size: 0.85rem; }
+    .overlay-icon { font-size: 1.2rem; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let cameraMgr = null;
+  let lastSpokenText = "";
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    cameraMgr = new CameraManager("cameraFeed", "snapshotCanvas");
+    const started = await cameraMgr.startCamera();
+    const overlay = document.getElementById('cameraStartOverlay');
+    if (!started && overlay) overlay.style.display = 'flex';
+
+    // Auto-scan if navigated with ?autoscan=1
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('autoscan') === '1') {
+      setTimeout(() => {
+        if (cameraMgr && cameraMgr.isStreaming) {
+          captureAndReadBill();
+        }
+      }, 1200);
+    }
+
+    if (window.voiceAssistant) {
+      setTimeout(() => {
+        const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+        const msg = (curLang === 'ta')
+          ? "பில் ரீடர் தயார்."
+          : "Bill reader ready.";
+        window.voiceAssistant.speak(msg, curLang);
+      }, 300);
+    }
+  });
+
+  function handleCameraBoxClick(event) {
+    if (!cameraMgr || !cameraMgr.isStreaming) {
+      openNativeCameraFilePicker(event);
+    }
+  }
+
+  function openNativeCameraFilePicker(event) {
+    if (event) event.stopPropagation();
+    const input = document.getElementById('mobileCameraInputBill');
+    if (input) input.click();
+  }
+
+  function handleMobileCaptureBill(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const base64Img = e.target.result;
+      if (cameraMgr) cameraMgr.showCapturedImage(base64Img);
+      const overlay = document.getElementById('cameraStartOverlay');
+      if (overlay) overlay.style.display = 'none';
+      processBillImage(base64Img);
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  async function captureAndReadBill() {
+    if (!cameraMgr) return;
+    if (cameraMgr.isStreaming) {
+      const base64Img = cameraMgr.captureFrameBase64();
+      if (base64Img) {
+        await processBillImage(base64Img);
+        return;
+      }
+    }
+    openNativeCameraFilePicker();
+  }
+
+  let billProgressInterval = null;
+  let billProgressValue = 0;
+
+  function startBillScanProgress(titleEn = "Reading Bill...", titleTa = "பில் வாசிக்கப்படுகிறது...") {
+    const indicator = document.getElementById('scanningIndicator');
+    const statusText = document.getElementById('billScanStatusText');
+    const pctText = document.getElementById('billScanPctText');
+    const barFill = document.getElementById('billScanBarFill');
+    if (!indicator) return;
+
+    if (billProgressInterval) clearInterval(billProgressInterval);
+    billProgressValue = 8;
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    if (statusText) statusText.textContent = (curLang === 'ta') ? titleTa : titleEn;
+    if (pctText) pctText.textContent = "8%";
+    if (barFill) barFill.style.width = "8%";
+
+    indicator.style.display = 'flex';
+
+    billProgressInterval = setInterval(() => {
+      if (billProgressValue < 92) {
+        const step = (billProgressValue < 40) ? 7 : (billProgressValue < 70 ? 4 : 2);
+        billProgressValue += step;
+        if (pctText) pctText.textContent = `${billProgressValue}%`;
+        if (barFill) barFill.style.width = `${billProgressValue}%`;
+      }
+    }, 110);
+  }
+
+  async function completeBillScanProgress() {
+    if (billProgressInterval) {
+      clearInterval(billProgressInterval);
+      billProgressInterval = null;
+    }
+    const indicator = document.getElementById('scanningIndicator');
+    const statusText = document.getElementById('billScanStatusText');
+    const pctText = document.getElementById('billScanPctText');
+    const barFill = document.getElementById('billScanBarFill');
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+
+    if (pctText) pctText.textContent = "100%";
+    if (barFill) barFill.style.width = "100%";
+    if (statusText) statusText.textContent = (curLang === 'ta') ? "100% முடிந்தது!" : "100% Complete!";
+
+    await new Promise(res => setTimeout(res, 320));
+
+    if (indicator) indicator.style.display = 'none';
+  }
+
+  function resetBillScanProgress() {
+    if (billProgressInterval) {
+      clearInterval(billProgressInterval);
+      billProgressInterval = null;
+    }
+    const indicator = document.getElementById('scanningIndicator');
+    if (indicator) indicator.style.display = 'none';
+  }
+
+  async function processBillImage(base64Img) {
+    const titleEl = document.getElementById('billStatusTitle');
+    const speechEl = document.getElementById('billSpeechText');
+    const badgeEl = document.getElementById('billBadge');
+    const detailsContainer = document.getElementById('billDetailsContainer');
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+
+    if (detailsContainer) detailsContainer.style.display = 'none';
+    if (speechEl) speechEl.style.display = 'none';
+
+    // Start sleek 0% -> 100% progress
+    startBillScanProgress("Reading Bill...", "பில் வாசிக்கப்படுகிறது...");
+
+    titleEl.textContent = (curLang === 'ta') ? "பில் படிக்கப்படுகிறது..." : "Reading Bill...";
+    badgeEl.textContent = (curLang === 'ta') ? "ஸ்கேனிங்" : "Scanning";
+    badgeEl.style.color = "#059669";
+
+    try {
+      const res = await fetch('/api/verify-bill', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ image: base64Img, lang: curLang })
+      });
+      const data = await res.json();
+
+      // Complete progress to 100% then reveal results and speak out loud
+      await completeBillScanProgress();
+      renderBillResult(data);
+
+    } catch (e) {
+      console.error(e);
+      resetBillScanProgress();
+      titleEl.textContent = (curLang === 'ta') ? "இணைப்பு பிழை" : "Connection Error";
+      speechEl.textContent = (curLang === 'ta') ? "பில் படிப்பதில் பிழை ஏற்பட்டது." : "Unable to read the bill.";
+      speechEl.style.display = 'block';
+    }
+  }
+
+  function renderBillResult(data) {
+    const titleEl = document.getElementById('billStatusTitle');
+    const speechEl = document.getElementById('billSpeechText');
+    const badgeEl = document.getElementById('billBadge');
+    const detailsContainer = document.getElementById('billDetailsContainer');
+    const itemsScroll = document.getElementById('billItemsScroll');
+    const calcSummary = document.getElementById('billCalcSummary');
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+
+    if (!data.success && data.status === "NOT_READABLE") {
+      titleEl.textContent = (curLang === 'ta') ? "பில் தெரியவில்லை / தெளிவாக இல்லை" : "Not Clear / No Bill";
+      badgeEl.textContent = "Retry";
+      badgeEl.style.color = "#dc2626";
+      badgeEl.style.borderColor = "rgba(220, 38, 38, 0.4)";
+      badgeEl.style.background = "rgba(220, 38, 38, 0.1)";
+      if (detailsContainer) detailsContainer.style.display = 'none';
+
+      const speech = data.speech_text || (curLang === 'ta' ? "பில்லில் உள்ள எழுத்துக்கள் தெளிவாக தெரியவில்லை." : "Bill text not clear.");
+      speechEl.textContent = speech;
+      speechEl.style.display = 'block';
+      lastSpokenText = speech;
+      if (window.voiceAssistant) {
+        window.voiceAssistant.speak(speech, curLang);
+      }
+      return;
+    }
+
+    // Set Top Header to Merchant + Total
+    if (data.merchant_name && data.printed_total > 0) {
+      titleEl.textContent = `${data.merchant_name} (₹${data.printed_total})`;
+    } else if (data.printed_total > 0) {
+      titleEl.textContent = `Total: ₹${data.printed_total}`;
+    } else if (data.merchant_name) {
+      titleEl.textContent = data.merchant_name;
+    } else {
+      titleEl.textContent = (curLang === 'ta') ? "பில் சரிபார்க்கப்பட்டது" : "Bill Read";
+    }
+
+    // Math Verification Badge
+    if (data.is_match) {
+      badgeEl.textContent = (curLang === 'ta') ? "சரியான கணக்கு" : "Math Match";
+      badgeEl.style.color = "#059669";
+      badgeEl.style.borderColor = "rgba(16, 185, 129, 0.4)";
+      badgeEl.style.background = "rgba(16, 185, 129, 0.15)";
+    } else if (data.code === "OVERCHARGE_WARNING") {
+      badgeEl.textContent = (curLang === 'ta') ? "வித்தியாசம் உள்ளது" : "Overcharge Warning";
+      badgeEl.style.color = "#dc2626";
+      badgeEl.style.borderColor = "rgba(220, 38, 38, 0.4)";
+      badgeEl.style.background = "rgba(220, 38, 38, 0.15)";
+    } else {
+      badgeEl.textContent = (curLang === 'ta') ? "சரிபார்க்கப்பட்டது" : "Verified";
+      badgeEl.style.color = "#2563eb";
+      badgeEl.style.borderColor = "rgba(37, 99, 235, 0.4)";
+      badgeEl.style.background = "rgba(37, 99, 235, 0.15)";
+    }
+
+    // Populate Itemized Breakdown
+    if (detailsContainer && itemsScroll && calcSummary) {
+      if (data.items && data.items.length > 0) {
+        itemsScroll.innerHTML = data.items.map(it => {
+          const qtyStr = it.quantity && it.quantity > 1 ? ` (${it.quantity}x)` : '';
+          const name = escapeHtml(it.name || 'Item');
+          const lineTotal = Number(it.line_total || 0).toFixed(2);
+          return `<div class="bill-item-row">
+            <span class="bill-item-name">${name}${qtyStr}</span>
+            <span class="bill-item-price">₹${lineTotal}</span>
+          </div>`;
+        }).join('');
+
+        const subtotal = data.calculated_subtotal ? `Sub: ₹${Number(data.calculated_subtotal).toFixed(2)}` : '';
+        const tax = data.tax_amount ? ` | Tax: ₹${Number(data.tax_amount).toFixed(2)}` : '';
+        const total = `Total: ₹${Number(data.printed_total || data.calculated_total || 0).toFixed(2)}`;
+        calcSummary.innerHTML = `<span>${subtotal}${tax}</span><span>${total}</span>`;
+        detailsContainer.style.display = 'flex';
+      } else {
+        detailsContainer.style.display = 'none';
+      }
+    }
+
+    const speech = data.speech_text || (data.audio && data.audio[curLang]) || (data.audio && data.audio.en) || "Bill read successfully.";
+    speechEl.textContent = speech;
+    speechEl.style.display = 'block';
+    lastSpokenText = speech;
+
+    if (window.voiceAssistant) {
+      window.voiceAssistant.speak(speech, curLang);
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function speakCurrentBill() {
+    if (!window.voiceAssistant) return;
+    window.voiceAssistant.unlockAudio();
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    const text = lastSpokenText || (curLang === 'ta' ? "பில்லை கேமராவில் காட்டி Read Bill அழுத்தவும்." : "Point camera at a bill and tap Read Bill.");
+    window.voiceAssistant.speak(text, curLang);
+  }
+</script>
+{% endblock %}

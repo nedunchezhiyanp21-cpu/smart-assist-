@@ -1,0 +1,773 @@
+{% extends "base.html" %}
+
+{% block title %}AI Currency Recognition{% endblock %}
+
+{% block content %}
+<div class="currency-page-layout">
+
+  <!-- Compact Top Bar -->
+  <div class="sub-header-bar">
+    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title">💵 Currency Recognition</div>
+    <button class="btn-replay" onclick="speakCurrentResult()" title="Replay voice announcement" aria-label="Replay Voice">🔊</button>
+  </div>
+
+  <!-- Camera Viewport Box -->
+  <div class="camera-viewport-card" id="cameraBox" onclick="handleCameraBoxClick(event)">
+    <video id="cameraFeed" class="camera-stream" playsinline autoplay muted></video>
+    <div class="camera-scan-box" id="scanFrameGuide" title="Hold Banknote in Center"></div>
+    <canvas id="snapshotCanvas" style="display: none;"></canvas>
+
+    <!-- Camera Activation Overlay (Shown when live camera is not streaming) -->
+    <div id="cameraStartOverlay" class="camera-start-overlay">
+      <div class="lens-glow-ring">
+        <span class="lens-icon">📷</span>
+      </div>
+      <div class="overlay-msg-title">Camera Inactive</div>
+      <button type="button" class="btn-big-camera-action" onclick="triggerMobileCamera(event)">
+        📸 Open Camera
+      </button>
+    </div>
+
+    <!-- Scanning Overlay indicator with 0% -> 100% Progress -->
+    <div id="scanningIndicator" class="scanning-indicator" style="display: none;">
+      <div class="scan-laser-line"></div>
+      <div class="scan-progress-box">
+        <div class="scan-progress-status">
+          <span class="scan-pulse-dot"></span>
+          <span class="scan-status-text" id="currencyScanStatusText">Scanning Banknote...</span>
+          <span class="scan-pct-number" id="currencyScanPctText">0%</span>
+        </div>
+        <div class="scan-bar-track">
+          <div class="scan-bar-fill" id="currencyScanBarFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Native Camera Input for Direct Mobile Capture -->
+  <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" style="display: none;" onchange="handleMobileCapture(event)">
+
+  <!-- Clear Minimal Result Readout Box -->
+  <div class="result-readout-card" id="resultCard" aria-live="polite">
+    <div class="readout-top-row">
+      <div class="readout-denom" id="denominationText">Show Banknote</div>
+      <span class="confidence-pill" id="confidenceBadge">Ready</span>
+    </div>
+    <div class="readout-speech" id="subDetailsText" style="display: none;"></div>
+    <!-- Multi-Currency Breakdown Chips -->
+    <div class="multi-breakdown-row" id="multiBreakdownRow" style="display: none;"></div>
+  </div>
+
+  <!-- Large Primary Action Buttons -->
+  <div class="action-footer">
+    <button class="btn-primary-capture" id="captureActionBtn" onclick="handleMainActionClick()" aria-label="Scan Currency">
+      📸 Scan Currency / பணம் அறிதல்
+    </button>
+  </div>
+
+</div>
+
+<style>
+  /* Single-Page Layout - Zero scroll on mobile */
+  .currency-page-layout {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  /* Compact Top Bar */
+  .sub-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    flex-shrink: 0;
+  }
+
+  .btn-back {
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #6b21a8;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid var(--glass-border);
+    padding: 4px 10px;
+    border-radius: 14px;
+    transition: transform 0.15s ease;
+  }
+  .btn-back:active { transform: scale(0.95); }
+
+  .sub-title {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: #1f1235;
+  }
+
+  .btn-replay {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-replay:active { transform: scale(0.92); }
+
+  /* Camera Viewport */
+  .camera-viewport-card {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 52vh;
+    border-radius: 26px;
+    overflow: hidden;
+    background: #0f081e;
+    box-shadow: 0 12px 32px rgba(15, 8, 30, 0.25);
+    border: 2px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .camera-stream {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .camera-scan-box {
+    position: absolute;
+    width: 82%;
+    height: 66%;
+    border: 2.5px dashed rgba(255, 255, 255, 0.85);
+    border-radius: 18px;
+    box-shadow: 0 0 0 9999px rgba(15, 8, 30, 0.35);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Camera Overlay when camera is waiting to start */
+  .camera-start-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 8, 30, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 10;
+    gap: 10px;
+    padding: 16px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .lens-glow-ring {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.35), rgba(79, 70, 229, 0.35));
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px rgba(147, 51, 234, 0.5);
+  }
+
+  .lens-icon {
+    font-size: 1.35rem;
+  }
+
+  .overlay-msg-title {
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: -0.2px;
+  }
+
+  .overlay-msg-sub {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .btn-big-camera-action {
+    background: linear-gradient(135deg, #9333ea, #7e22ce);
+    color: #ffffff;
+    border: 1.5px solid #ffffff;
+    padding: 8px 16px;
+    border-radius: 16px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(147, 51, 234, 0.4);
+    width: 88%;
+    max-width: 280px;
+    margin-top: 4px;
+  }
+  .btn-big-camera-action:active { transform: scale(0.96); }
+
+  /* Scanning animation */
+  .scanning-indicator {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 8, 30, 0.4);
+  }
+
+  .scan-laser-line {
+    position: absolute;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #22c55e, #10b981, transparent);
+    box-shadow: 0 0 16px #10b981;
+    animation: laserScan 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes laserScan {
+    0% { top: 15%; }
+    100% { top: 85%; }
+  }
+
+  .scan-progress-box {
+    position: absolute;
+    bottom: 20px;
+    width: 84%;
+    max-width: 320px;
+    background: rgba(15, 8, 30, 0.94);
+    border: 1.5px solid rgba(16, 185, 129, 0.7);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(16, 185, 129, 0.35);
+    border-radius: 18px;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 20;
+  }
+
+  .scan-progress-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .scan-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 10px #10b981;
+    animation: pulseDot 0.8s ease-in-out infinite alternate;
+    flex-shrink: 0;
+  }
+  @keyframes pulseDot {
+    from { opacity: 0.3; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1.25); }
+  }
+
+  .scan-status-text {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #ffffff;
+    flex: 1;
+    margin-left: 8px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .scan-pct-number {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: #34d399;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .scan-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .scan-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #22c55e, #38bdf8);
+    border-radius: 6px;
+    box-shadow: 0 0 10px #10b981;
+    transition: width 0.15s ease-out;
+  }
+
+  /* Result Readout Card */
+  .result-readout-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    border: 2px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 12px 16px;
+    box-shadow: 0 8px 24px rgba(147, 51, 234, 0.12);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .readout-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .readout-denom {
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #1f1235;
+    letter-spacing: -0.5px;
+  }
+
+  .confidence-pill {
+    font-size: 0.85rem;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+    border: 1.5px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .readout-speech {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #7e22ce;
+    line-height: 1.35;
+  }
+
+  .multi-breakdown-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(147, 51, 234, 0.2);
+  }
+
+  .note-chip {
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.12), rgba(79, 70, 229, 0.12));
+    border: 1px solid rgba(147, 51, 234, 0.3);
+    color: #581c87;
+    font-size: 0.88rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .note-chip-sub {
+    color: #059669;
+    font-weight: 900;
+  }
+
+  /* Action Footer */
+  .action-footer {
+    flex-shrink: 0;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .btn-primary-capture {
+    width: 100%;
+    min-height: 48px;
+    background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1.08rem;
+    font-weight: 900;
+    border: 1.5px solid #ffffff;
+    border-radius: 18px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(147, 51, 234, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    user-select: none;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .btn-primary-capture:active {
+    transform: scale(0.97);
+  }
+
+  @media (max-width: 480px) {
+    .readout-denom { font-size: 1.25rem; }
+    .readout-speech { font-size: 0.88rem; }
+    .btn-primary-capture { font-size: 1.02rem; min-height: 46px; }
+  }
+  @media (max-width: 380px), (max-height: 680px) {
+    .camera-viewport-card { max-height: 44vh; }
+    .readout-denom { font-size: 1.15rem; }
+    .readout-speech { font-size: 0.82rem; }
+    .btn-primary-capture { min-height: 44px; font-size: 0.95rem; }
+    .sub-title { font-size: 0.92rem; }
+    .btn-back { font-size: 0.78rem; padding: 3px 8px; }
+    .btn-replay { width: 28px; height: 28px; font-size: 0.85rem; }
+    .lens-glow-ring { width: 40px; height: 40px; }
+    .lens-icon { font-size: 1.2rem; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let cameraMgr = null;
+  let lastSpokenText = "";
+  let lastScanData = null;
+  let isAnalyzing = false;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    cameraMgr = new CameraManager('cameraFeed', 'snapshotCanvas');
+    
+    // Attempt camera start (works on desktop and HTTPS)
+    const started = await cameraMgr.startCamera();
+    updateUiForCameraState(started);
+
+    // Auto-scan if navigated with ?autoscan=1
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('autoscan') === '1') {
+      setTimeout(() => {
+        if (cameraMgr && cameraMgr.isStreaming) {
+          performDetection();
+        }
+      }, 1200);
+    }
+
+    if (window.voiceAssistant) {
+      setTimeout(() => {
+        const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+        const readyMsg = curLang === 'ta'
+          ? "ரூபாய் நோட்டு அறிதல் தயார்."
+          : "Currency recognition ready.";
+        window.voiceAssistant.speak(readyMsg, curLang);
+      }, 400);
+    }
+  });
+
+  // Dynamic language change handler (Double-tap anywhere on screen triggers this)
+  window.addEventListener('languagechange', (e) => {
+    const lang = e.detail.lang;
+    const speechEl = document.getElementById('subDetailsText');
+
+    if (lastScanData && lastScanData.detected) {
+      let speechText = "";
+      if (lastScanData.audio && lastScanData.audio[lang]) {
+        speechText = lastScanData.audio[lang];
+      } else {
+        speechText = lastScanData.speech_text || (lang === 'ta' ? lastScanData.ta : lastScanData.en);
+      }
+      if (speechEl && speechText) {
+        speechEl.textContent = speechText;
+        lastSpokenText = speechText;
+      }
+      setTimeout(() => {
+        if (window.voiceAssistant && speechText) {
+          window.voiceAssistant.speak(speechText, lang);
+        }
+      }, 600);
+    } else {
+      const prompt = lang === 'ta'
+        ? "ரூபாய் நோட்டு அறிதல் தயார். நோட்டை படம் பிடிக்க தட்டவும்."
+        : "Currency recognition ready. Tap to capture banknote.";
+      if (speechEl) speechEl.textContent = prompt;
+    }
+  });
+
+  function updateUiForCameraState(isStreaming) {
+    const overlay = document.getElementById('cameraStartOverlay');
+    const mainBtn = document.getElementById('captureActionBtn');
+    if (isStreaming) {
+      if (overlay) overlay.style.display = 'none';
+      if (mainBtn) mainBtn.innerHTML = '📸 Capture Banknote';
+    } else {
+      if (overlay) overlay.style.display = 'flex';
+      if (mainBtn) mainBtn.innerHTML = '📸 Open Camera / Take Photo';
+    }
+  }
+
+  function handleCameraBoxClick(event) {
+    // If user clicked inside the camera viewport while camera is not streaming
+    if (!cameraMgr || !cameraMgr.isStreaming) {
+      triggerMobileCamera(event);
+    }
+  }
+
+  function triggerMobileCamera(event) {
+    if (event) event.stopPropagation();
+    // Try starting WebRTC camera first if supported, otherwise open native mobile camera
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      cameraMgr.startCamera().then(success => {
+        if (success) {
+          updateUiForCameraState(true);
+        } else {
+          openNativeCameraFilePicker();
+        }
+      }).catch(() => {
+        openNativeCameraFilePicker();
+      });
+    } else {
+      openNativeCameraFilePicker();
+    }
+  }
+
+  function openNativeCameraFilePicker() {
+    const input = document.getElementById('mobileCameraInput');
+    if (input) {
+      input.click();
+    }
+  }
+
+  function handleMainActionClick() {
+    if (cameraMgr && cameraMgr.isStreaming) {
+      performDetection();
+    } else {
+      openNativeCameraFilePicker();
+    }
+  }
+
+  function handleMobileCapture(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    // Show preview immediately
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const base64Img = e.target.result;
+      if (cameraMgr) {
+        cameraMgr.showCapturedImage(base64Img);
+      }
+      const overlay = document.getElementById('cameraStartOverlay');
+      if (overlay) overlay.style.display = 'none';
+
+      // Update button text to allow taking another photo
+      const mainBtn = document.getElementById('captureActionBtn');
+      if (mainBtn) mainBtn.innerHTML = '🔄 Take Another Photo';
+
+      // Auto-analyze captured photo
+      sendForAnalysis(base64Img);
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  async function performDetection() {
+    if (isAnalyzing) return;
+    if (cameraMgr && cameraMgr.isStreaming) {
+      const base64Img = cameraMgr.captureFrameBase64();
+      if (base64Img) {
+        await sendForAnalysis(base64Img);
+      }
+    } else {
+      openNativeCameraFilePicker();
+    }
+  }
+
+  let currencyProgressInterval = null;
+  let currencyProgressValue = 0;
+
+  function startCurrencyScanProgress(titleEn = "Scanning Banknote...", titleTa = "ரூபாய் நோட்டு ஸ்கேன் செய்கிறது...") {
+    const indicator = document.getElementById('scanningIndicator');
+    const statusText = document.getElementById('currencyScanStatusText');
+    const pctText = document.getElementById('currencyScanPctText');
+    const barFill = document.getElementById('currencyScanBarFill');
+    if (!indicator) return;
+
+    if (currencyProgressInterval) clearInterval(currencyProgressInterval);
+    currencyProgressValue = 8;
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    if (statusText) statusText.textContent = (curLang === 'ta') ? titleTa : titleEn;
+    if (pctText) pctText.textContent = "8%";
+    if (barFill) barFill.style.width = "8%";
+
+    indicator.style.display = 'flex';
+
+    currencyProgressInterval = setInterval(() => {
+      if (currencyProgressValue < 92) {
+        const step = (currencyProgressValue < 40) ? 7 : (currencyProgressValue < 70 ? 4 : 2);
+        currencyProgressValue += step;
+        if (pctText) pctText.textContent = `${currencyProgressValue}%`;
+        if (barFill) barFill.style.width = `${currencyProgressValue}%`;
+      }
+    }, 110);
+  }
+
+  async function completeCurrencyScanProgress() {
+    if (currencyProgressInterval) {
+      clearInterval(currencyProgressInterval);
+      currencyProgressInterval = null;
+    }
+    const indicator = document.getElementById('scanningIndicator');
+    const statusText = document.getElementById('currencyScanStatusText');
+    const pctText = document.getElementById('currencyScanPctText');
+    const barFill = document.getElementById('currencyScanBarFill');
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+
+    if (pctText) pctText.textContent = "100%";
+    if (barFill) barFill.style.width = "100%";
+    if (statusText) statusText.textContent = (curLang === 'ta') ? "100% முடிந்தது!" : "100% Complete!";
+
+    await new Promise(res => setTimeout(res, 320));
+
+    if (indicator) indicator.style.display = 'none';
+  }
+
+  function resetCurrencyScanProgress() {
+    if (currencyProgressInterval) {
+      clearInterval(currencyProgressInterval);
+      currencyProgressInterval = null;
+    }
+    const indicator = document.getElementById('scanningIndicator');
+    if (indicator) indicator.style.display = 'none';
+  }
+
+  async function sendForAnalysis(base64Img) {
+    if (isAnalyzing) return;
+    isAnalyzing = true;
+
+    const denomEl = document.getElementById('denominationText');
+    const badgeEl = document.getElementById('confidenceBadge');
+    const speechEl = document.getElementById('subDetailsText');
+    const multiRow = document.getElementById('multiBreakdownRow');
+
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+
+    // Start sleek 0% -> 100% progress
+    startCurrencyScanProgress("Scanning Banknote...", "ரூபாய் நோட்டு ஸ்கேன் செய்கிறது...");
+
+    if (denomEl) denomEl.textContent = (curLang === 'ta') ? "ஸ்கேன் செய்கிறது..." : "Scanning...";
+    if (multiRow) multiRow.style.display = 'none';
+    if (badgeEl) {
+      badgeEl.textContent = (curLang === 'ta') ? "ஸ்கேனிங்" : "Scanning";
+      badgeEl.style.background = "rgba(147, 51, 234, 0.15)";
+      badgeEl.style.color = "#9333ea";
+    }
+
+    try {
+      const resp = await fetch('/api/currency/recognize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64Img, lang: curLang })
+      });
+      const data = await resp.json();
+      lastScanData = data;
+
+      // Complete progress to 100% then reveal results and speak out loud
+      await completeCurrencyScanProgress();
+
+      if (data.detected) {
+        if (data.is_multi) {
+          // Multiple Banknotes Detected & Calculated
+          if (denomEl) denomEl.textContent = `${data.symbol} Total (${data.note_count} Notes)`;
+          if (badgeEl) {
+            badgeEl.textContent = `💵 ${data.note_count} Notes`;
+            badgeEl.style.background = "rgba(147, 51, 234, 0.18)";
+            badgeEl.style.color = "#7e22ce";
+            badgeEl.style.border = "1.5px solid rgba(147, 51, 234, 0.4)";
+          }
+          if (multiRow && data.breakdown) {
+            multiRow.innerHTML = data.breakdown.map(b => 
+              `<span class="note-chip">💵 ${b.symbol} × <b>${b.count}</b> <span class="note-chip-sub">(= ₹${b.subtotal})</span></span>`
+            ).join('');
+            multiRow.style.display = 'flex';
+          }
+        } else {
+          // Single Banknote Detected
+          const denomName = data.symbol || `₹${data.denomination}`;
+          if (denomEl) denomEl.textContent = `${denomName} Note`;
+          if (badgeEl) {
+            badgeEl.textContent = `${data.confidence || 95}% Match`;
+            badgeEl.style.background = "rgba(16, 185, 129, 0.15)";
+            badgeEl.style.color = "#059669";
+            badgeEl.style.border = "1.5px solid rgba(16, 185, 129, 0.3)";
+          }
+          if (multiRow) multiRow.style.display = 'none';
+        }
+
+        const speechText = data.speech_text || (data.audio && (data.audio[curLang] || data.audio.en)) || data.en || "Currency recognized.";
+        if (speechEl) speechEl.textContent = speechText;
+        lastSpokenText = speechText;
+
+        if (window.voiceAssistant) {
+          window.voiceAssistant.speak(speechText, curLang);
+        }
+      } else {
+        if (denomEl) {
+          denomEl.textContent = data.non_currency_object ? data.non_currency_object : ((curLang === 'ta') ? "தெரியவில்லை" : "Not Recognized");
+        }
+        if (multiRow) multiRow.style.display = 'none';
+        if (badgeEl) {
+          badgeEl.textContent = data.non_currency_object ? ((curLang === 'ta') ? "பணம் அல்ல" : "Not Currency") : ((curLang === 'ta') ? "மறுபடி ஸ்கேன்" : "Scan Again");
+          badgeEl.style.background = "rgba(239, 68, 68, 0.15)";
+          badgeEl.style.color = "#dc2626";
+          badgeEl.style.border = "1.5px solid rgba(239, 68, 68, 0.3)";
+        }
+        const failText = data.speech_text || (data.audio && data.audio[curLang]) || data.ta || data.en || ((curLang === 'ta') ? "ரூபாய் நோட்டு தெளிவாக தெரியவில்லை. கேமராவிற்கு அருகில் காட்டவும்." : "No clear currency note detected. Please hold the banknote properly in front of the camera.");
+        if (speechEl) speechEl.textContent = failText;
+        lastSpokenText = failText;
+
+        if (window.voiceAssistant) {
+          window.voiceAssistant.speak(failText, curLang);
+        }
+      }
+    } catch (err) {
+      resetCurrencyScanProgress();
+      if (denomEl) denomEl.textContent = (curLang === 'ta') ? "இணைப்பு பிழை" : "Connection Error";
+      if (speechEl) speechEl.textContent = "Unable to connect to server.";
+    } finally {
+      isAnalyzing = false;
+    }
+  }
+
+  function speakCurrentResult() {
+    if (!window.voiceAssistant) return;
+    window.voiceAssistant.unlockAudio();
+    const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    const text = lastSpokenText || (curLang === 'ta' ? "ரூபாய் நோட்டை கேமராவில் காட்டி Scan Banknote அழுத்தவும்." : "Point camera at a banknote and tap Scan Banknote.");
+    window.voiceAssistant.speak(text, curLang);
+  }
+
+  function renderEnsembleModules(data) {
+    // Kept minimal: technical ensemble cards removed to keep UI simple and clutter-free
+  }
+</script>
+{% endblock %}
