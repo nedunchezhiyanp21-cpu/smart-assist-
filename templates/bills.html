@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Smart Bill Reading{% endblock %}
+{% block title %}Smart Bill Reader - Smart Assist{% endblock %}
 
 {% block content %}
 <div class="page-flex-layout">
 
   <!-- Compact Top Bar -->
   <div class="sub-header-bar">
-    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
-    <div class="sub-title">🧾 Smart Bill Reader</div>
+    <a href="/" class="btn-back" data-i18n="back_home" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title" data-i18n="bills_page_title">🧾 Smart Bill Reader</div>
     <button class="btn-replay" onclick="speakCurrentBill()" title="Replay voice announcement" aria-label="Replay Voice">🔊</button>
   </div>
 
@@ -24,7 +24,7 @@
       <div class="scan-progress-box">
         <div class="scan-progress-status">
           <span class="scan-pulse-dot"></span>
-          <span class="scan-status-text" id="billScanStatusText">Reading Bill...</span>
+          <span class="scan-status-text" id="billScanStatusText" data-i18n="bills_scanning">Reading Bill...</span>
           <span class="scan-pct-number" id="billScanPctText">0%</span>
         </div>
         <div class="scan-bar-track">
@@ -36,8 +36,8 @@
     <!-- Activation overlay when camera not streaming -->
     <div id="cameraStartOverlay" class="camera-start-overlay" style="display: none;">
       <div class="overlay-icon">📷</div>
-      <div class="overlay-title">Camera Inactive</div>
-      <button type="button" class="btn-overlay-action" onclick="openNativeCameraFilePicker(event)">
+      <div class="overlay-title" data-i18n="camera_inactive">Camera Inactive</div>
+      <button type="button" class="btn-overlay-action" data-i18n="open_camera_photo" onclick="openNativeCameraFilePicker(event)">
         📸 Open Camera / Take Photo
       </button>
     </div>
@@ -46,8 +46,8 @@
   <!-- Result Readout Card -->
   <div class="result-readout-card" id="billResultCard" aria-live="polite">
     <div class="readout-top-row">
-      <div class="readout-denom" id="billStatusTitle">Show Bill / Receipt</div>
-      <span class="confidence-pill" id="billBadge">Ready</span>
+      <div class="readout-denom" id="billStatusTitle" data-i18n="bills_default_status">Show Bill / Receipt</div>
+      <span class="confidence-pill" id="billBadge" data-i18n="ready_badge">Ready</span>
     </div>
 
     <!-- Clean Itemized Breakdown Area -->
@@ -61,7 +61,7 @@
 
   <!-- Large Primary Action Button -->
   <div class="action-footer">
-    <button class="btn-primary-capture" id="captureActionBtn" onclick="captureAndReadBill()" aria-label="Capture and Read Bill">
+    <button class="btn-primary-capture" id="captureActionBtn" data-i18n="bills_btn_scan" onclick="captureAndReadBill()" aria-label="Capture and Read Bill">
       🧾 Read Bill
     </button>
     <input type="file" id="mobileCameraInputBill" accept="image/*" capture="environment" style="display: none;" onchange="handleMobileCaptureBill(event)">
@@ -423,7 +423,7 @@
     .readout-speech { font-size: 0.88rem; }
     .btn-primary-capture { min-height: 46px; font-size: 1.02rem; }
   }
-  @media (max-width: 380px), (max-height: 680px) {
+  @media (max-width: 380px), (max-width: 899px) and (max-height: 680px) {
     .camera-viewport-card { max-height: 44vh; }
     .readout-denom { font-size: 1.15rem; }
     .readout-speech { font-size: 0.82rem; }
@@ -433,6 +433,62 @@
     .btn-replay { width: 28px; height: 28px; font-size: 0.85rem; }
     .overlay-icon { font-size: 1.2rem; }
   }
+
+  /* Desktop / PC Widescreen 2-Column Layout */
+  @media (min-width: 900px) {
+    .page-flex-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px 20px;
+      align-items: stretch;
+    }
+    .page-flex-layout .sub-header-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .page-flex-layout .camera-viewport-card {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      max-height: none;
+      height: 100%;
+      min-height: 360px;
+    }
+    .page-flex-layout .result-readout-card {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 18px 20px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .page-flex-layout .bill-details-container {
+      max-height: 280px;
+      flex: 1 1 auto;
+    }
+    .page-flex-layout .bill-items-scroll {
+      max-height: 220px;
+    }
+    .page-flex-layout .readout-denom {
+      font-size: 1.45rem;
+    }
+    .page-flex-layout .readout-speech {
+      font-size: 0.98rem;
+      padding: 8px 10px;
+    }
+    .page-flex-layout .action-footer {
+      grid-column: 2;
+      grid-row: 3;
+      padding-bottom: 0;
+    }
+    .page-flex-layout .btn-primary-capture {
+      min-height: 58px;
+      font-size: 1.15rem;
+    }
+    .page-flex-layout .btn-primary-capture:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45);
+    }
+  }
 </style>
 {% endblock %}
 
@@ -440,6 +496,19 @@
 <script>
   let cameraMgr = null;
   let lastSpokenText = "";
+  let lastBillData = null;
+
+  window.addEventListener('languagechange', (e) => {
+    const lang = e.detail.lang;
+    if (lastBillData) {
+      renderBillResult(lastBillData, false);
+    } else {
+      const titleEl = document.getElementById('billStatusTitle');
+      const badgeEl = document.getElementById('billBadge');
+      if (titleEl) titleEl.textContent = window.t('bills_default_status', lang);
+      if (badgeEl) badgeEl.textContent = window.t('ready_badge', lang);
+    }
+  });
 
   document.addEventListener("DOMContentLoaded", async () => {
     cameraMgr = new CameraManager("cameraFeed", "snapshotCanvas");
@@ -593,8 +662,9 @@
       const data = await res.json();
 
       // Complete progress to 100% then reveal results and speak out loud
+      lastBillData = data;
       await completeBillScanProgress();
-      renderBillResult(data);
+      renderBillResult(data, true);
 
     } catch (e) {
       console.error(e);
@@ -605,7 +675,7 @@
     }
   }
 
-  function renderBillResult(data) {
+  function renderBillResult(data, shouldSpeak = true) {
     const titleEl = document.getElementById('billStatusTitle');
     const speechEl = document.getElementById('billSpeechText');
     const badgeEl = document.getElementById('billBadge');
@@ -613,20 +683,21 @@
     const itemsScroll = document.getElementById('billItemsScroll');
     const calcSummary = document.getElementById('billCalcSummary');
     const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    const isTa = (curLang === 'ta');
 
     if (!data.success && data.status === "NOT_READABLE") {
-      titleEl.textContent = (curLang === 'ta') ? "பில் தெரியவில்லை / தெளிவாக இல்லை" : "Not Clear / No Bill";
-      badgeEl.textContent = "Retry";
+      titleEl.textContent = isTa ? "பில் தெரியவில்லை / தெளிவாக இல்லை" : "Not Clear / No Bill";
+      badgeEl.textContent = isTa ? "மீண்டும் முயற்சி" : "Retry";
       badgeEl.style.color = "#dc2626";
       badgeEl.style.borderColor = "rgba(220, 38, 38, 0.4)";
       badgeEl.style.background = "rgba(220, 38, 38, 0.1)";
       if (detailsContainer) detailsContainer.style.display = 'none';
 
-      const speech = data.speech_text || (curLang === 'ta' ? "பில்லில் உள்ள எழுத்துக்கள் தெளிவாக தெரியவில்லை." : "Bill text not clear.");
+      const speech = (data.audio && data.audio[curLang]) || data.speech_text || (isTa ? "பில்லில் உள்ள எழுத்துக்கள் தெளிவாக தெரியவில்லை." : "Bill text not clear.");
       speechEl.textContent = speech;
       speechEl.style.display = 'block';
       lastSpokenText = speech;
-      if (window.voiceAssistant) {
+      if (shouldSpeak && window.voiceAssistant) {
         window.voiceAssistant.speak(speech, curLang);
       }
       return;
@@ -636,26 +707,26 @@
     if (data.merchant_name && data.printed_total > 0) {
       titleEl.textContent = `${data.merchant_name} (₹${data.printed_total})`;
     } else if (data.printed_total > 0) {
-      titleEl.textContent = `Total: ₹${data.printed_total}`;
+      titleEl.textContent = `${isTa ? 'மொத்தம்' : 'Total'}: ₹${data.printed_total}`;
     } else if (data.merchant_name) {
       titleEl.textContent = data.merchant_name;
     } else {
-      titleEl.textContent = (curLang === 'ta') ? "பில் சரிபார்க்கப்பட்டது" : "Bill Read";
+      titleEl.textContent = isTa ? "பில் சரிபார்க்கப்பட்டது" : "Bill Read";
     }
 
     // Math Verification Badge
     if (data.is_match) {
-      badgeEl.textContent = (curLang === 'ta') ? "சரியான கணக்கு" : "Math Match";
+      badgeEl.textContent = isTa ? "சரியான கணக்கு" : "Math Match";
       badgeEl.style.color = "#059669";
       badgeEl.style.borderColor = "rgba(16, 185, 129, 0.4)";
       badgeEl.style.background = "rgba(16, 185, 129, 0.15)";
     } else if (data.code === "OVERCHARGE_WARNING") {
-      badgeEl.textContent = (curLang === 'ta') ? "வித்தியாசம் உள்ளது" : "Overcharge Warning";
+      badgeEl.textContent = isTa ? "வித்தியாசம் உள்ளது" : "Overcharge Warning";
       badgeEl.style.color = "#dc2626";
       badgeEl.style.borderColor = "rgba(220, 38, 38, 0.4)";
       badgeEl.style.background = "rgba(220, 38, 38, 0.15)";
     } else {
-      badgeEl.textContent = (curLang === 'ta') ? "சரிபார்க்கப்பட்டது" : "Verified";
+      badgeEl.textContent = isTa ? "சரிபார்க்கப்பட்டது" : "Verified";
       badgeEl.style.color = "#2563eb";
       badgeEl.style.borderColor = "rgba(37, 99, 235, 0.4)";
       badgeEl.style.background = "rgba(37, 99, 235, 0.15)";
@@ -666,7 +737,7 @@
       if (data.items && data.items.length > 0) {
         itemsScroll.innerHTML = data.items.map(it => {
           const qtyStr = it.quantity && it.quantity > 1 ? ` (${it.quantity}x)` : '';
-          const name = escapeHtml(it.name || 'Item');
+          const name = escapeHtml(it.name || (isTa ? 'பொருள்' : 'Item'));
           const lineTotal = Number(it.line_total || 0).toFixed(2);
           return `<div class="bill-item-row">
             <span class="bill-item-name">${name}${qtyStr}</span>
@@ -674,9 +745,12 @@
           </div>`;
         }).join('');
 
-        const subtotal = data.calculated_subtotal ? `Sub: ₹${Number(data.calculated_subtotal).toFixed(2)}` : '';
-        const tax = data.tax_amount ? ` | Tax: ₹${Number(data.tax_amount).toFixed(2)}` : '';
-        const total = `Total: ₹${Number(data.printed_total || data.calculated_total || 0).toFixed(2)}`;
+        const subLbl = isTa ? 'கூட்டுத்தொகை' : 'Sub';
+        const taxLbl = isTa ? 'வரி' : 'Tax';
+        const totLbl = isTa ? 'மொத்தம்' : 'Total';
+        const subtotal = data.calculated_subtotal ? `${subLbl}: ₹${Number(data.calculated_subtotal).toFixed(2)}` : '';
+        const tax = data.tax_amount ? ` | ${taxLbl}: ₹${Number(data.tax_amount).toFixed(2)}` : '';
+        const total = `${totLbl}: ₹${Number(data.printed_total || data.calculated_total || 0).toFixed(2)}`;
         calcSummary.innerHTML = `<span>${subtotal}${tax}</span><span>${total}</span>`;
         detailsContainer.style.display = 'flex';
       } else {
@@ -684,12 +758,12 @@
       }
     }
 
-    const speech = data.speech_text || (data.audio && data.audio[curLang]) || (data.audio && data.audio.en) || "Bill read successfully.";
+    const speech = (data.audio && data.audio[curLang]) || data.speech_text || (data.audio && data.audio.en) || (isTa ? "பில் வெற்றிகரமாக படிக்கப்பட்டது." : "Bill read successfully.");
     speechEl.textContent = speech;
     speechEl.style.display = 'block';
     lastSpokenText = speech;
 
-    if (window.voiceAssistant) {
+    if (shouldSpeak && window.voiceAssistant) {
       window.voiceAssistant.speak(speech, curLang);
     }
   }
@@ -702,7 +776,7 @@
     if (!window.voiceAssistant) return;
     window.voiceAssistant.unlockAudio();
     const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
-    const text = lastSpokenText || (curLang === 'ta' ? "பில்லை கேமராவில் காட்டி Read Bill அழுத்தவும்." : "Point camera at a bill and tap Read Bill.");
+    const text = lastSpokenText || (curLang === 'ta' ? "பில்லை கேமராவில் காட்டி பில் படிக்கவும் பொத்தானை அழுத்தவும்." : "Point camera at a bill and tap Read Bill.");
     window.voiceAssistant.speak(text, curLang);
   }
 </script>

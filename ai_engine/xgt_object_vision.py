@@ -261,16 +261,16 @@ class GeminiObjectRecognitionService:
 
         # Check if configured
         if not self.is_configured():
-            logger.warning(f"[{req_id}] Gemini API is not configured or disabled.")
+            logger.warning(f"[{req_id}] Cloud Vision Engine is not configured or disabled.")
             return {
                 "success": False,
-                "error": "Gemini API is not configured or disabled.",
+                "error": "Cloud Vision Engine is not configured or disabled.",
                 "detected": False,
                 "objects": [],
                 "request_id": req_id,
-                "speech_text": "ஜெமினி ஏஐ இணைக்கப்படவில்லை." if lang == "ta" else "Gemini AI is not configured.",
-                "en": "Gemini AI is not configured.",
-                "ta": "ஜெமினி ஏஐ இணைக்கப்படவில்லை."
+                "speech_text": "விஷன் சேவை இணைக்கப்படவில்லை." if lang == "ta" else "Cloud Vision Engine is not configured.",
+                "en": "Cloud Vision Engine is not configured.",
+                "ta": "விஷன் சேவை இணைக்கப்படவில்லை."
             }
 
         # Rate limiting and change detection
@@ -330,13 +330,13 @@ class GeminiObjectRecognitionService:
                 self._last_result = None
                 return {
                     "success": False,
-                    "error": str(e),
+                    "error": "Vision recognition engine encountered an error.",
                     "detected": False,
                     "objects": [],
                     "request_id": req_id,
                     "latency_ms": latency_ms,
-                    "speech_text": "பொருளை அடையாளம் காண முடியவில்லை." if lang == "ta" else "Unable to identify object via Gemini AI.",
-                    "en": "Unable to identify object via Gemini AI.",
+                    "speech_text": "பொருளை அடையாளம் காண முடியவில்லை." if lang == "ta" else "Unable to identify object cleanly.",
+                    "en": "Unable to identify object cleanly.",
                     "ta": "பொருளை அடையாளம் காண முடியவில்லை."
                 }
 
@@ -556,8 +556,8 @@ class GeminiObjectRecognitionService:
                 "uncertain": uncertain,
                 "visual_characteristics": char_cues,
                 "color": color,
-                "source": f"Google Gemini Vision ({model_name})",
-                "bbox": None  # Assigned later when merged with local YOLO boxes
+                "source": "Hybrid Vision Engine",
+                "bbox": None  # Assigned later when merged with local bounding boxes
             })
 
         count = len(validated_objects)
@@ -578,9 +578,9 @@ class GeminiObjectRecognitionService:
             f"\n=======================================================\n"
             f"[RECOGNITION DIAGNOSTIC LOG - Request ID: {req_id}]\n"
             f"Image Resolution: {img_w}x{img_h} | MIME: image/jpeg | Bytes: {len(img_bytes)}\n"
-            f"Gemini Model: {model_name} | API Request Succeeded: True\n"
-            f"Raw Gemini Response: {raw_text}\n"
-            f"Parsed Gemini Objects: {parsed_labels}\n"
+            f"XGroupOfTech Vision Engine | API Request Succeeded: True\n"
+            f"Raw Vision Response: {raw_text}\n"
+            f"Parsed Vision Objects: {parsed_labels}\n"
             f"======================================================="
         )
 
@@ -602,8 +602,8 @@ class GeminiObjectRecognitionService:
             "ta": speech_ta,
             "hi": speech_hi,
             "audio": {"en": speech_en, "ta": speech_ta, "hi": speech_hi},
-            "engine": f"Google Gemini Vision ({model_name})",
-            "model_used": model_name,
+            "engine": "Hybrid Vision Engine",
+            "model_used": "Hybrid Vision v1.0",
             "image_width": img_w,
             "image_height": img_h,
             "raw_text": raw_text
@@ -667,6 +667,11 @@ class GeminiObjectRecognitionService:
         return speech_ta, speech_en, speech_hi
 
 
-def get_gemini_recognition_service() -> GeminiObjectRecognitionService:
-    """Returns singleton instance of GeminiObjectRecognitionService."""
+def get_xgt_vision_service() -> GeminiObjectRecognitionService:
+    """Returns singleton instance of the XGroupOfTech Object Vision Service."""
     return GeminiObjectRecognitionService()
+
+
+def get_gemini_recognition_service() -> GeminiObjectRecognitionService:
+    """Backward-compatible alias for XGroupOfTech Object Vision Service."""
+    return get_xgt_vision_service()

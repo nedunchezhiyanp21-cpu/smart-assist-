@@ -1,5 +1,5 @@
 """
-AI-POWERED SMART CURRENCY DETECTION & ASSISTIVE WEB SYSTEM
+XGROUPOFTECH SMART CURRENCY DETECTION & ASSISTIVE WEB SYSTEM
 FOR VISUALLY IMPAIRED INDIVIDUALS
 Flask Full-Stack Server
 """
@@ -20,14 +20,20 @@ import speech_recognition as sr
 AUDIO_CACHE_DIR = os.path.join(os.path.dirname(__file__), "static", "audio_cache")
 os.makedirs(AUDIO_CACHE_DIR, exist_ok=True)
 
-# Import Clean AI Engine Modules
+# Import XGroupOfTech Vision Engine Modules
 from ai_engine.camera_processor import decode_image_base64
 from ai_engine.currency_detector import analyze_currency_frame
 from ai_engine.ensemble_currency import analyze_currency_ensemble_6_modules
 from ai_engine.suspicious_screener import screen_banknote
 from ai_engine.object_detector import detect_objects_in_frame, hybrid_detect_objects
-from ai_engine.gemini_object_recognition import get_gemini_recognition_service
+from ai_engine.xgt_object_vision import get_xgt_vision_service
 from ai_engine.bill_verifier import parse_and_verify_bill_text, process_and_verify_bill_image
+from ai_engine.smart_payment import (
+    get_payment_dashboard_state,
+    decode_payment_qr,
+    prepare_payment_confirmation,
+    authorize_payment_handoff,
+)
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -77,6 +83,19 @@ def page_location():
 @app.route("/emergency")
 def page_emergency():
     return render_template("emergency.html", active_page="emergency")
+
+@app.route("/emergency/map")
+def page_emergency_map():
+    return render_template("emergency_map.html", active_page="emergency")
+
+@app.route("/backend_config.js")
+def backend_config_js():
+    return Response('window.SMART_ASSIST_API_BASE = "";\n', mimetype="application/javascript")
+
+@app.route("/pay")
+@app.route("/payment")
+def page_payment():
+    return render_template("payment.html", active_page="pay")
 
 
 # --- AI Engine REST APIs ---
@@ -163,25 +182,29 @@ def api_detect_objects():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@app.route("/api/vision-stats", methods=["GET"])
 @app.route("/api/gemini-stats", methods=["GET"])
-def api_gemini_stats():
+def api_vision_stats():
     try:
-        svc = get_gemini_recognition_service()
+        svc = get_xgt_vision_service()
+        raw_stats = dict(svc.stats) if isinstance(svc.stats, dict) else {}
+        raw_stats["model_in_use"] = "Hybrid Vision Engine"
         return jsonify({
             "success": True,
             "configured": svc.is_configured(),
-            "stats": svc.stats
+            "stats": raw_stats
         })
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@app.route("/api/vision-toggle", methods=["POST"])
 @app.route("/api/gemini-toggle", methods=["POST"])
-def api_gemini_toggle():
+def api_vision_toggle():
     try:
         data = request.get_json(force=True)
         enabled = bool(data.get("enabled", True))
-        svc = get_gemini_recognition_service()
+        svc = get_xgt_vision_service()
         svc.set_enabled(enabled)
         return jsonify({
             "success": True,
@@ -450,39 +473,87 @@ def api_sos_send():
                 "speech_text_ta": f"அவசர உதவி காத்திருப்பு நேரம். தயவுசெய்து {remaining} வினாடிகள் காத்திருக்கவும்."
             }), 429
 
-        # 4. Format exact Section 6 SOS SMS message
-        alert_msg, has_gps, google_maps_url = format_sos_sms_message(plat, plng)
+        # 4. Format exact SOS message (supports manual SOS & Public route deviation alerts)
+        route_alert = data.get("route_alert") if isinstance(data.get("route_alert"), dict) else None
+        is_route_deviation = bool(
+            route_alert and str(route_alert.get("trigger", "")).upper() == "ROUTE_DEVIATION"
+        )
+        alert_msg, has_gps, google_maps_url = format_sos_sms_message(plat, plng, route_alert=route_alert)
+
+        from config import get_telegram_config
+        from services.notification_service import is_mock_mode_enabled, send_telegram_sos_alert
+
+        tg_cfg = get_telegram_config()
+        tg_result = None
+        if tg_cfg.get("configured"):
+            tg_result = send_telegram_sos_alert(
+                lat=plat,
+                lng=plng,
+                route_alert=route_alert,
+                bot_token=tg_cfg.get("bot_token"),
+                chat_id=tg_cfg.get("chat_id"),
+            )
 
         # Optional test-mode simulation flags (honored only when mock mode is active)
         mock_simulate_failure = bool(data.get("simulate_failure", False))
         mock_gateway_offline = bool(data.get("simulate_gateway_offline", False))
         mock_delivery_state = str(data.get("mock_delivery_state", "API_ACCEPTED")).strip()
 
-        # 5. Send via TextBee Android SMS Gateway
-        sms_result = send_textbee_sos_sms(
-            phone_raw=e164_phone,
-            message=alert_msg,
-            mock_simulate_failure=mock_simulate_failure,
-            mock_gateway_offline=mock_gateway_offline,
-            mock_delivery_state=mock_delivery_state
-        )
+        # If Telegram succeeded and TextBee is still in default mock mode, Telegram IS our live channel!
+        sms_result = None
+        if not (tg_result and tg_result.get("success") and is_mock_mode_enabled()):
+            sms_result = send_textbee_sos_sms(
+                phone_raw=e164_phone,
+                message=alert_msg,
+                mock_simulate_failure=mock_simulate_failure,
+                mock_gateway_offline=mock_gateway_offline,
+                mock_delivery_state=mock_delivery_state
+            )
 
-        delivery_state = sms_result.get("delivery_state", "FAILED")
-        gateway_online = bool(sms_result.get("gateway_online", False))
-        overall_success = bool(sms_result.get("success", False))
+        if tg_result and tg_result.get("success"):
+            delivery_state = "TELEGRAM_SENT"
+            gateway_online = True
+            overall_success = True
+            provider_name = f"Telegram ({tg_cfg.get('bot_username') or 'Bot'})"
+            is_mock_flag = False
+            recipient_label = f"Telegram Chat {tg_cfg.get('chat_id')}"
+            batch_id_val = tg_result.get("message_id")
+            err_msg = None
+        elif tg_result and not tg_result.get("success") and is_mock_mode_enabled():
+            delivery_state = tg_result.get("delivery_state", "FAILED")
+            gateway_online = False
+            overall_success = False
+            provider_name = "Telegram Bot"
+            is_mock_flag = False
+            recipient_label = f"Telegram Chat {tg_cfg.get('chat_id')}"
+            batch_id_val = None
+            err_msg = tg_result.get("error")
+        else:
+            delivery_state = (sms_result or {}).get("delivery_state", "FAILED")
+            gateway_online = bool((sms_result or {}).get("gateway_online", False))
+            overall_success = bool((sms_result or {}).get("success", False))
+            provider_name = (sms_result or {}).get("provider", "TextBee Android SMS Gateway")
+            is_mock_flag = bool((sms_result or {}).get("is_mock", False))
+            recipient_label = mask_phone_for_log(e164_phone)
+            batch_id_val = (sms_result or {}).get("sms_batch_id")
+            err_msg = (sms_result or {}).get("error")
 
-        # Record cooldown timestamp whenever request reached gateway dispatch
-        if overall_success or sms_result.get("api_accepted"):
+        # Record cooldown timestamp whenever alert succeeded
+        if overall_success or (sms_result and sms_result.get("api_accepted")):
             _SOS_LAST_DISPATCH_TIMESTAMPS[norm_key] = time.time()
 
-        # 6. Exact Section 9 Voice Feedback
+        # 6. Voice Feedback
         if delivery_state == "GATEWAY_OFFLINE":
-            speech_en = "Emergency SMS gateway is offline. Your alert could not be confirmed."
-            speech_ta = "அவசர எஸ்எம்எஸ் சாதனம் ஆஃப்லைனில் உள்ளது. உங்கள் எச்சரிக்கையை உறுதிப்படுத்த முடியவில்லை."
+            speech_en = "Emergency gateway is offline. Your alert could not be confirmed."
+            speech_ta = "அவசர செய்தி சாதனம் ஆஃப்லைனில் உள்ளது. உறுதிப்படுத்த முடியவில்லை."
             http_status = 503
         elif overall_success:
-            speech_en = "Your emergency alert has been sent successfully."
-            speech_ta = "உங்கள் அவசர எச்சரிக்கை வெற்றிகரமாக அனுப்பப்பட்டது."
+            if is_route_deviation:
+                speech_en = "Route deviation detected. Emergency SOS alert sent."
+                speech_ta = "பாதை மாறியது கண்டறியப்பட்டது. அவசர எச்சரிக்கை அனுப்பப்பட்டது."
+            else:
+                speech_en = "Emergency SOS alert sent successfully."
+                speech_ta = "அவசர எச்சரிக்கை வெற்றிகரமாக அனுப்பப்பட்டது."
             http_status = 200
         else:
             speech_en = "Your emergency alert could not be sent. Please try again."
@@ -492,17 +563,19 @@ def api_sos_send():
         return jsonify({
             "success": overall_success,
             "delivery_state": delivery_state,
-            "api_accepted": bool(sms_result.get("api_accepted", False)),
+            "telegram_sent": bool(tg_result and tg_result.get("success")),
+            "api_accepted": bool(overall_success or (sms_result and sms_result.get("api_accepted"))),
             "gateway_online": gateway_online,
-            "sms_batch_id": sms_result.get("sms_batch_id"),
+            "sms_batch_id": batch_id_val,
             "has_gps": has_gps,
             "google_maps_link": google_maps_url,
-            "is_mock": bool(sms_result.get("is_mock", False)),
-            "provider": sms_result.get("provider", "TextBee Android SMS Gateway"),
-            "recipient_masked": mask_phone_for_log(e164_phone),
+            "trigger_type": "ROUTE_DEVIATION" if is_route_deviation else "MANUAL_SOS",
+            "is_mock": is_mock_flag,
+            "provider": provider_name,
+            "recipient_masked": recipient_label,
             "speech_text": speech_en,
             "speech_text_ta": speech_ta,
-            "error": sms_result.get("error")
+            "error": err_msg
         }), http_status
 
     except Exception as e:
@@ -514,6 +587,335 @@ def api_sos_send():
             "speech_text": "Your emergency alert could not be sent. Please try again.",
             "speech_text_ta": "உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
         }), 500
+
+
+SOS_ROUTE_CONFIG_PATH = os.path.join(os.path.dirname(__file__), "data", "sos_route_config.json")
+
+
+def _default_sos_route_config():
+    """Returns default Public/Private route monitoring config."""
+    return {
+        "privacy_mode": "public",
+        "tracking_enabled": False,
+        "route_name": "School to Home",
+        "buffer_meters": 100,
+        "waypoints": [
+            {"lat": 13.082700, "lng": 80.270700, "label": "School (Start)"},
+            {"lat": 13.084600, "lng": 80.273800, "label": "Safe Turn"},
+            {"lat": 13.086500, "lng": 80.276800, "label": "Home (End)"}
+        ],
+        "updated_at": int(time.time())
+    }
+
+
+def _load_sos_route_config():
+    """Loads persisted route monitoring config safely."""
+    default_cfg = _default_sos_route_config()
+    try:
+        if os.path.exists(SOS_ROUTE_CONFIG_PATH):
+            with open(SOS_ROUTE_CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                merged = dict(default_cfg)
+                merged.update(data)
+                if merged.get("privacy_mode") not in ("public", "private"):
+                    merged["privacy_mode"] = "public"
+                merged["tracking_enabled"] = bool(merged.get("tracking_enabled", False))
+                try:
+                    merged["buffer_meters"] = max(25, min(5000, int(merged.get("buffer_meters", 100))))
+                except Exception:
+                    merged["buffer_meters"] = 100
+                wps = merged.get("waypoints")
+                if not isinstance(wps, list):
+                    merged["waypoints"] = default_cfg["waypoints"]
+                return merged
+    except Exception:
+        pass
+    return default_cfg
+
+
+@app.route("/api/sos/route-config", methods=["GET", "POST"])
+def api_sos_route_config():
+    """Get or update SOS Public/Private safe-route monitoring configuration."""
+    if request.method == "GET":
+        return jsonify({"success": True, "config": _load_sos_route_config()}), 200
+
+    try:
+        payload = request.get_json(silent=True) or {}
+        if not isinstance(payload, dict):
+            return jsonify({"success": False, "error": "Invalid JSON body"}), 400
+
+        current = _load_sos_route_config()
+
+        if "privacy_mode" in payload:
+            mode = str(payload["privacy_mode"]).strip().lower()
+            if mode not in ("public", "private"):
+                return jsonify({"success": False, "error": "privacy_mode must be 'public' or 'private'"}), 400
+            current["privacy_mode"] = mode
+
+        if "tracking_enabled" in payload:
+            current["tracking_enabled"] = bool(payload["tracking_enabled"])
+
+        if "route_name" in payload:
+            name = str(payload["route_name"]).strip()[:80]
+            if name:
+                current["route_name"] = name
+
+        if "buffer_meters" in payload:
+            try:
+                buf = int(payload["buffer_meters"])
+                current["buffer_meters"] = max(25, min(5000, buf))
+            except Exception:
+                return jsonify({"success": False, "error": "Invalid buffer_meters"}), 400
+
+        if "waypoints" in payload:
+            raw_wps = payload["waypoints"]
+            if not isinstance(raw_wps, list):
+                return jsonify({"success": False, "error": "waypoints must be a list"}), 400
+            clean_wps = []
+            for idx, wp in enumerate(raw_wps[:40]):
+                if not isinstance(wp, dict):
+                    continue
+                try:
+                    lat = float(wp.get("lat"))
+                    lng = float(wp.get("lng"))
+                except (TypeError, ValueError):
+                    continue
+                if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                    continue
+                label = str(wp.get("label") or f"Point {idx + 1}").strip()[:40]
+                clean_wps.append({"lat": round(lat, 6), "lng": round(lng, 6), "label": label})
+            current["waypoints"] = clean_wps
+
+        if "road_points" in payload:
+            raw_rp = payload["road_points"]
+            if isinstance(raw_rp, list):
+                clean_rp = []
+                for pt in raw_rp[:800]:
+                    if not isinstance(pt, dict):
+                        continue
+                    try:
+                        rlat = float(pt.get("lat"))
+                        rlng = float(pt.get("lng"))
+                    except (TypeError, ValueError):
+                        continue
+                    if -90 <= rlat <= 90 and -180 <= rlng <= 180:
+                        clean_rp.append({"lat": round(rlat, 6), "lng": round(rlng, 6)})
+                current["road_points"] = clean_rp
+
+        current["updated_at"] = int(time.time())
+        os.makedirs(os.path.dirname(SOS_ROUTE_CONFIG_PATH), exist_ok=True)
+        with open(SOS_ROUTE_CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(current, f, indent=2)
+
+        return jsonify({"success": True, "config": current}), 200
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/sos/road-route", methods=["POST"])
+def api_sos_road_route():
+    """Snaps route waypoints onto real streets/roads via public OSRM routing."""
+    import urllib.request
+
+    payload = request.get_json(silent=True) or {}
+    waypoints = payload.get("waypoints") or []
+    if not isinstance(waypoints, list) or len(waypoints) < 2:
+        return jsonify({"success": False, "road_points": [], "error": "Need at least 2 waypoints"}), 400
+
+    coords = []
+    for wp in waypoints[:25]:
+        try:
+            lat = float(wp.get("lat"))
+            lng = float(wp.get("lng"))
+            coords.append(f"{lng:.6f},{lat:.6f}")
+        except (TypeError, ValueError, AttributeError):
+            continue
+
+    if len(coords) < 2:
+        return jsonify({"success": False, "road_points": [], "error": "Invalid coordinates"}), 400
+
+    coord_str = ";".join(coords)
+    for profile in ("foot", "driving"):
+        try:
+            url = f"https://router.project-osrm.org/route/v1/{profile}/{coord_str}?overview=full&geometries=geojson"
+            req = urllib.request.Request(url, headers={"User-Agent": "SmartAssistSOS/1.0"})
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            routes = data.get("routes") or []
+            if data.get("code") == "Ok" and routes:
+                geom = routes[0].get("geometry") or {}
+                raw_coords = geom.get("coordinates") or []
+                road_pts = [
+                    {"lat": round(float(c[1]), 6), "lng": round(float(c[0]), 6)}
+                    for c in raw_coords
+                    if isinstance(c, list) and len(c) >= 2
+                ]
+                if len(road_pts) >= 2:
+                    return jsonify({
+                        "success": True,
+                        "snapped": True,
+                        "profile": profile,
+                        "distance_meters": int(round(float(routes[0].get("distance", 0)))),
+                        "road_points": road_pts,
+                    }), 200
+        except Exception:
+            continue
+
+    # Graceful fallback to straight waypoint segments if OSRM unreachable
+    fallback_pts = [{"lat": round(float(wp["lat"]), 6), "lng": round(float(wp["lng"]), 6)} for wp in waypoints if "lat" in wp and "lng" in wp]
+    return jsonify({"success": True, "snapped": False, "road_points": fallback_pts}), 200
+
+
+@app.route("/api/sos/approx-location", methods=["GET"])
+def api_sos_approx_location():
+    """Fallback approximate city coordinates when desktop browser lacks hardware GPS."""
+    import urllib.request
+    for url in ("https://ipwho.is/", "https://ipapi.co/json/"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "SmartAssistSOS/1.0"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            lat = data.get("latitude") or data.get("lat")
+            lng = data.get("longitude") or data.get("lon")
+            city = data.get("city") or ""
+            if lat is not None and lng is not None:
+                return jsonify({
+                    "success": True,
+                    "lat": round(float(lat), 6),
+                    "lng": round(float(lng), 6),
+                    "city": str(city),
+                }), 200
+        except Exception:
+            continue
+    return jsonify({"success": False}), 502
+
+
+@app.route("/api/sos/search-place", methods=["GET"])
+def api_sos_search_place():
+    """Search real map places via OpenStreetMap Nominatim so user can set route locations easily."""
+    import urllib.parse
+    import urllib.request
+
+    q = str(request.args.get("q") or "").strip()
+    if len(q) < 2:
+        return jsonify({"success": False, "error": "Enter a place name", "places": []}), 400
+    try:
+        url = f"https://nominatim.openstreetmap.org/search?format=json&limit=5&q={urllib.parse.quote(q)}"
+        req = urllib.request.Request(url, headers={"User-Agent": "SmartAssistSOS/1.0"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        places = [
+            {
+                "name": str(item.get("display_name") or q),
+                "short_name": str(item.get("display_name") or q).split(",")[0].strip(),
+                "lat": round(float(item["lat"]), 6),
+                "lng": round(float(item["lon"]), 6),
+            }
+            for item in (raw or [])
+            if "lat" in item and "lon" in item
+        ]
+        return jsonify({"success": True, "places": places}), 200
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e), "places": []}), 502
+
+
+@app.route("/api/sos/telegram-config", methods=["GET", "POST"])
+def api_sos_telegram_config():
+    """Get or configure Telegram Bot Token & Chat ID for instant SOS delivery."""
+    from config import TELEGRAM_CONFIG_FILE, get_telegram_config
+    from services.notification_service import verify_telegram_bot_token
+
+    if request.method == "GET":
+        cfg = get_telegram_config()
+        raw_cid = cfg.get("chat_id") or ""
+        masked_cid = (raw_cid[:3] + "***" + raw_cid[-2:]) if len(raw_cid) > 5 else raw_cid
+        return jsonify({
+            "success": True,
+            "configured": bool(cfg.get("configured")),
+            "bot_username": cfg.get("bot_username") or "",
+            "chat_id": raw_cid,
+            "chat_id_masked": masked_cid,
+            "has_token": bool(cfg.get("bot_token")),
+        }), 200
+
+    try:
+        payload = request.get_json(silent=True) or {}
+        existing = get_telegram_config()
+        token = str(payload.get("bot_token") or existing.get("bot_token") or "").strip()
+        chat_id = str(payload.get("chat_id") or existing.get("chat_id") or "").strip()
+
+        if not token:
+            return jsonify({"success": False, "error": "Please enter your Telegram Bot Token."}), 400
+
+        ver = verify_telegram_bot_token(token)
+        if not ver.get("ok"):
+            return jsonify({"success": False, "error": ver.get("error") or "Invalid Bot Token"}), 400
+
+        if not chat_id:
+            return jsonify({"success": False, "error": "Please enter Chat ID or click Auto Find."}), 400
+
+        os.makedirs(os.path.dirname(TELEGRAM_CONFIG_FILE), exist_ok=True)
+        saved_obj = {
+            "bot_token": token,
+            "chat_id": chat_id,
+            "bot_username": ver.get("bot_username") or "",
+            "updated_at": int(time.time()),
+        }
+        with open(TELEGRAM_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(saved_obj, f, indent=2)
+
+        return jsonify({
+            "success": True,
+            "configured": True,
+            "bot_username": saved_obj["bot_username"],
+            "chat_id": chat_id,
+        }), 200
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/sos/telegram-detect-chat", methods=["POST"])
+def api_sos_telegram_detect_chat():
+    """Verifies bot_token and auto-detects the latest Telegram chat_id from /getUpdates."""
+    from config import get_telegram_config
+    from services.notification_service import detect_telegram_chat_id, verify_telegram_bot_token
+
+    payload = request.get_json(silent=True) or {}
+    existing = get_telegram_config()
+    token = str(payload.get("bot_token") or existing.get("bot_token") or "").strip()
+    if not token:
+        return jsonify({"success": False, "error": "Enter your Bot Token first."}), 400
+
+    ver = verify_telegram_bot_token(token)
+    if not ver.get("ok"):
+        return jsonify({"success": False, "error": ver.get("error") or "Invalid Bot Token"}), 400
+
+    found = detect_telegram_chat_id(token)
+    if not found.get("ok"):
+        return jsonify({"success": False, "bot_username": ver.get("bot_username"), "error": found.get("error")}), 404
+
+    return jsonify({
+        "success": True,
+        "bot_username": ver.get("bot_username"),
+        "chat_id": found.get("chat_id"),
+        "chat_label": found.get("chat_label"),
+    }), 200
+
+
+@app.route("/api/sos/telegram-test", methods=["POST"])
+def api_sos_telegram_test():
+    """Sends a 1-click test SOS message to the configured Telegram Bot."""
+    from services.notification_service import send_telegram_sos_alert
+
+    res = send_telegram_sos_alert(
+        lat=13.0827,
+        lng=80.2707,
+        custom_text="✅ *Smart Assist SOS Connected!*\nEmergency & route alerts will be delivered here automatically."
+    )
+    if res.get("success"):
+        return jsonify({"success": True, "message_id": res.get("message_id")}), 200
+    return jsonify({"success": False, "error": res.get("error") or "Failed to send test alert"}), 400
 
 
 @app.route("/api/admin/sos-status", methods=["GET"])
@@ -647,17 +1049,70 @@ def api_tts():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@app.route("/api/pay/state", methods=["GET"])
+def api_pay_state():
+    try:
+        return jsonify(get_payment_dashboard_state())
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/pay/decode-qr", methods=["POST"])
+def api_pay_decode_qr():
+    try:
+        data = request.get_json(force=True)
+        image_b64 = data.get("image", "")
+        lang = data.get("lang", "en")
+        return jsonify(decode_payment_qr(image_b64, lang=lang))
+    except Exception as e:
+        return jsonify({"success": False, "detected": False, "error": str(e)}), 500
+
+
+@app.route("/api/pay/prepare", methods=["POST"])
+def api_pay_prepare():
+    try:
+        data = request.get_json(force=True)
+        return jsonify(prepare_payment_confirmation(
+            recipient_name=data.get("recipient_name", ""),
+            payment_id=data.get("payment_id", ""),
+            amount=data.get("amount", 0),
+            method=data.get("method", "Official UPI Provider Handoff"),
+            note=data.get("note", ""),
+            lang=data.get("lang", "en"),
+        ))
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/pay/confirm", methods=["POST"])
+def api_pay_confirm():
+    try:
+        data = request.get_json(force=True)
+        return jsonify(authorize_payment_handoff(
+            recipient_name=data.get("recipient_name", ""),
+            payment_id=data.get("payment_id", ""),
+            amount=data.get("amount", 0),
+            method=data.get("method", "Official UPI Provider Handoff"),
+            physical_confirmed=bool(data.get("physical_confirmed", False)),
+            action=data.get("action", "confirm"),
+            lang=data.get("lang", "en"),
+        ))
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
 @app.route("/api/system/status")
 def api_system_status():
     return jsonify({
         "status": "ONLINE",
-        "system_name": "AI-Powered Assistive Currency & Accessibility System",
+        "system_name": "Smart Assistive Currency & Accessibility System",
         "supported_denominations": ["₹10", "₹20", "₹50", "₹100", "₹200", "₹500"],
         "modules": {
             "currency_recognition": "Active",
             "suspicious_screening": "Active",
             "object_recognition": "Active",
             "smart_bill_reading": "Active",
+            "smart_payment": "Active",
             "multilingual_voice": "Active (ta, en, hi)",
             "privacy_location": "Active",
             "emergency_sos": "Active"
@@ -694,7 +1149,7 @@ if __name__ == "__main__":
             protocol = "https"
 
     print("==================================================================")
-    print(" AI-POWERED SMART CURRENCY & ASSISTIVE SYSTEM FOR VISUALLY IMPAIRED")
+    print(" XGROUPOFTECH SMART CURRENCY & ASSISTIVE SYSTEM")
     print(f" Local Access:  {protocol}://127.0.0.1:5000")
     print(f" Mobile Access: {protocol}://{lan_ip}:5000")
     print(f" Currency Direct: {protocol}://{lan_ip}:5000/currency")

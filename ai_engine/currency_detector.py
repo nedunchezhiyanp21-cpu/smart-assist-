@@ -38,16 +38,23 @@ if not os.path.exists(YOLO_MODEL_PATH):
 YOLO_NET = None
 CURRENCY_YOLO_NET = None
 CURRENCY_CLASSES = ['10', '100', '20', '200', '2000', '50', '500']
+_LOW_MEMORY_MODE = (
+    os.getenv("LOW_MEMORY_MODE", "").lower() in ("1", "true", "yes")
+    or os.getenv("RENDER", "").lower() == "true"
+)
 
-try:
-    if os.path.exists(CURRENCY_YOLO_PATH):
-        CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(CURRENCY_YOLO_PATH)
-        print("[CurrencyDetector] Dedicated Indian Currency YOLOv8 Model loaded successfully!")
-    elif os.path.exists(YOLO_MODEL_PATH):
-        YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_MODEL_PATH)
-        print("[CurrencyDetector] YOLOv5m Banknote Segmentation Engine loaded successfully!")
-except Exception as e:
-    print(f"[CurrencyDetector] Model load warning: {e}")
+if not _LOW_MEMORY_MODE:
+    try:
+        if os.path.exists(CURRENCY_YOLO_PATH):
+            CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(CURRENCY_YOLO_PATH)
+            print("[CurrencyDetector] Dedicated Indian Currency YOLOv8 Model loaded successfully!")
+        elif os.path.exists(YOLO_MODEL_PATH):
+            YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_MODEL_PATH)
+            print("[CurrencyDetector] YOLOv5m Banknote Segmentation Engine loaded successfully!")
+    except Exception as e:
+        print(f"[CurrencyDetector] Model load warning: {e}")
+else:
+    print("[CurrencyDetector] LOW_MEMORY_MODE active — using Cloud Vision + OpenCV lightweight detection.")
 
 CURRENCY_PROFILES = {
     "10": {

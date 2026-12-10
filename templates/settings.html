@@ -15,7 +15,7 @@
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 26px;" id="settingsGrid">
   <!-- Left Column: Voice & Speech Configuration -->
   <div class="glass-panel" style="padding: 26px;">
-    <h2 style="color: #1f1235; margin-top: 0; font-size: 1.4rem; font-weight: 900;">🎙️ Voice Engine Settings</h2>
+    <h2 style="color: #1f1235; margin-top: 0; font-size: 1.4rem; font-weight: 900; display: flex; align-items: center; gap: 8px;"><img src="/static/images/mic_icon.png" alt="" style="width: 24px; height: 24px; object-fit: contain;"> Voice Engine Settings</h2>
 
     <!-- Language Info -->
     <div style="margin-bottom: 22px;">
@@ -144,7 +144,7 @@
   }
 
   function testVoiceSpeech() {
-    window.voiceAssistant.speak("This is an audio accessibility test for the AI smart currency detection system.");
+    window.voiceAssistant.speak("This is an audio accessibility test for the smart currency detection system.");
   }
 
   function setTheme(name) {

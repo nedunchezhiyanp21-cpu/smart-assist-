@@ -149,7 +149,7 @@ class GeminiCurrencyRecognitionService:
             if not self.is_configured():
                 return {
                     "success": False,
-                    "error": "Gemini API not configured",
+                    "error": "Currency Vision Engine not configured",
                     "detected": False,
                     "is_currency": False,
                     "total_amount": 0,
@@ -285,7 +285,7 @@ Return STRICT VALID JSON matching this structure."""
                 "total_amount": 0,
                 "note_count": 0,
                 "is_multi": False,
-                "model_used": model_used
+                "model_used": "Currency Vision Engine"
             }
 
         # Case 2: Currency detected
@@ -370,9 +370,15 @@ Return STRICT VALID JSON matching this structure."""
             "speech_text": speech_text,
             "ta": speech_ta,
             "en": speech_en,
-            "model_used": model_used
+            "model_used": "Currency Vision Engine"
         }
 
 
-def get_gemini_currency_service() -> GeminiCurrencyRecognitionService:
+def get_xgt_currency_vision_service() -> GeminiCurrencyRecognitionService:
+    """Returns singleton instance of the XGroupOfTech Currency Vision Service."""
     return GeminiCurrencyRecognitionService()
+
+
+def get_gemini_currency_service() -> GeminiCurrencyRecognitionService:
+    """Backward-compatible alias for XGroupOfTech Currency Vision Service."""
+    return get_xgt_currency_vision_service()

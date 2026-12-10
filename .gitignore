@@ -1,6 +1,9 @@
 # Secrets & Environment
 .env
 *.pem
+data/telegram_config.json
+.firebase/
+firebase_public/
 
 # Python & Caches
 __pycache__/

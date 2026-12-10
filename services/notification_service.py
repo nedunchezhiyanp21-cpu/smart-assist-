@@ -420,21 +420,12 @@ def validate_gps_coordinates(lat: Optional[Any], lng: Optional[Any]) -> Tuple[bo
 
 def format_sos_sms_message(
     lat: Optional[float] = None,
-    lng: Optional[float] = None
+    lng: Optional[float] = None,
+    route_alert: Optional[Dict[str, Any]] = None
 ) -> Tuple[str, bool, Optional[str]]:
     """
-    Formats the Emergency SOS SMS message per exact specification:
-
-    EMERGENCY SOS ALERT!
-
-    A visually impaired person needs immediate assistance.
-
-    Current Location:
-    [Google Maps Location Link or "Location unavailable."]
-
-    Please contact them immediately.
-
-    This is an automated emergency alert.
+    Formats the Emergency SOS SMS message.
+    Supports standard manual SOS alerts as well as Public Mode route deviation alerts.
     """
     has_gps, plat, plng, _ = validate_gps_coordinates(lat, lng)
     if has_gps and plat is not None and plng is not None:
@@ -444,14 +435,27 @@ def format_sos_sms_message(
         maps_link = None
         location_line = "Location unavailable."
 
-    msg = (
-        "EMERGENCY SOS ALERT!\n\n"
-        "A visually impaired person needs immediate assistance.\n\n"
-        "Current Location:\n"
-        f"{location_line}\n\n"
-        "Please contact them immediately.\n\n"
-        "This is an automated emergency alert."
-    )
+    if isinstance(route_alert, dict) and str(route_alert.get("trigger", "")).upper() == "ROUTE_DEVIATION":
+        route_name = str(route_alert.get("route_name") or "Configured Safe Route").strip()
+        dev_meters = route_alert.get("deviation_meters")
+        dev_text = f" (~{int(round(float(dev_meters)))}m off-route)" if dev_meters is not None else ""
+        msg = (
+            "EMERGENCY SOS ALERT! (ROUTE DEVIATION)\n\n"
+            f"A visually impaired user moved outside their Public safe route: {route_name}{dev_text}.\n\n"
+            "Current Location:\n"
+            f"{location_line}\n\n"
+            "Please contact them immediately.\n\n"
+            "This is an automated route safety alert."
+        )
+    else:
+        msg = (
+            "EMERGENCY SOS ALERT!\n\n"
+            "A visually impaired person needs immediate assistance.\n\n"
+            "Current Location:\n"
+            f"{location_line}\n\n"
+            "Please contact them immediately.\n\n"
+            "This is an automated emergency alert."
+        )
     return msg, has_gps, maps_link
 
 
@@ -935,5 +939,139 @@ def send_textbee_sos_sms(
         "recipient": e164_phone,
         "error": None
     }
+
+
+# =========================================================================
+# TELEGRAM BOT SOS ALERT INTEGRATION (Instant Real Alerts + Location Pin)
+# =========================================================================
+
+def _telegram_api_request(bot_token: str, method: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Calls Telegram Bot HTTP API with sanitized error handling (never exposes token)."""
+    token = (bot_token or "").strip()
+    if not token:
+        return {"ok": False, "error": "Telegram Bot Token missing"}
+
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    try:
+        if payload is not None:
+            raw = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=raw,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+        else:
+            req = urllib.request.Request(url, method="GET")
+
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        return body if isinstance(body, dict) else {"ok": False, "error": "Invalid Telegram API response"}
+    except urllib.error.HTTPError as err:
+        try:
+            err_body = json.loads(err.read().decode("utf-8"))
+            desc = err_body.get("description") or f"HTTP {err.code}"
+        except Exception:
+            desc = f"Telegram HTTP error {err.code}"
+        return {"ok": False, "error": desc}
+    except Exception as err:
+        return {"ok": False, "error": f"Telegram network error: {type(err).__name__}"}
+
+
+def verify_telegram_bot_token(bot_token: str) -> Dict[str, Any]:
+    """Verifies Telegram Bot token via getMe and returns bot username."""
+    res = _telegram_api_request(bot_token, "getMe")
+    if res.get("ok") and isinstance(res.get("result"), dict):
+        username = res["result"].get("username") or res["result"].get("first_name") or "TelegramBot"
+        return {"ok": True, "bot_username": f"@{username}" if not str(username).startswith("@") else username}
+    return {"ok": False, "error": res.get("error") or "Invalid Telegram Bot Token"}
+
+
+def detect_telegram_chat_id(bot_token: str) -> Dict[str, Any]:
+    """Finds the latest chat_id that sent /start or a message to the Telegram Bot."""
+    res = _telegram_api_request(bot_token, "getUpdates")
+    if not res.get("ok"):
+        return {"ok": False, "error": res.get("error") or "Failed to fetch updates"}
+
+    updates = res.get("result") or []
+    for item in reversed(updates):
+        msg = item.get("message") or item.get("edited_message") or item.get("channel_post") or {}
+        chat = msg.get("chat") or {}
+        cid = chat.get("id")
+        if cid is not None:
+            label = chat.get("title") or chat.get("username") or chat.get("first_name") or str(cid)
+            return {"ok": True, "chat_id": str(cid), "chat_label": str(label)}
+
+    return {
+        "ok": False,
+        "error": "No messages found yet. Open your bot in Telegram, press Start or send 'Hi', then click Auto Find again."
+    }
+
+
+def send_telegram_sos_alert(
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+    route_alert: Optional[Dict[str, Any]] = None,
+    bot_token: Optional[str] = None,
+    chat_id: Optional[str] = None,
+    custom_text: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Sends an Emergency SOS alert message + live GPS pin directly to Telegram Bot chat.
+    """
+    from config import get_telegram_config
+    cfg = get_telegram_config()
+    token = (bot_token if bot_token is not None else cfg.get("bot_token", "")).strip()
+    target_chat = (chat_id if chat_id is not None else cfg.get("chat_id", "")).strip()
+
+    if not token or not target_chat:
+        return {
+            "success": False,
+            "configured": False,
+            "delivery_state": "NOT_CONFIGURED",
+            "provider": "Telegram Bot",
+            "error": "Telegram Bot Token or Chat ID is not configured yet.",
+        }
+
+    msg_text, has_gps, maps_link = format_sos_sms_message(lat, lng, route_alert=route_alert)
+    if custom_text:
+        msg_text = custom_text
+
+    send_res = _telegram_api_request(token, "sendMessage", {
+        "chat_id": target_chat,
+        "text": msg_text,
+        "disable_web_page_preview": False,
+    })
+
+    if not send_res.get("ok"):
+        logger.warning(f"[SOS TELEGRAM] Send failed: {send_res.get('error')}")
+        return {
+            "success": False,
+            "configured": True,
+            "delivery_state": "FAILED",
+            "provider": "Telegram Bot",
+            "error": send_res.get("error") or "Telegram API failed to send message.",
+        }
+
+    msg_id = (send_res.get("result") or {}).get("message_id")
+    # Also send native Telegram Location Pin when valid GPS coordinates exist
+    if has_gps and lat is not None and lng is not None:
+        _telegram_api_request(token, "sendLocation", {
+            "chat_id": target_chat,
+            "latitude": float(lat),
+            "longitude": float(lng),
+        })
+
+    logger.info(f"[SOS TELEGRAM] Alert delivered to Telegram chat (msg_id={msg_id}).")
+    return {
+        "success": True,
+        "configured": True,
+        "delivery_state": "TELEGRAM_SENT",
+        "provider": "Telegram Bot",
+        "message_id": str(msg_id) if msg_id is not None else None,
+        "maps_link": maps_link,
+        "error": None,
+    }
+
 
 

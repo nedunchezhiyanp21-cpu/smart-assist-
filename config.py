@@ -27,6 +27,37 @@ TEXTBEE_BASE_URL = os.getenv("TEXTBEE_BASE_URL", "https://api.textbee.dev/api/v1
 SMS_GATEWAY_PROVIDER = os.getenv("SMS_GATEWAY_PROVIDER", "textbee")
 FAST2SMS_API_KEY = os.getenv("FAST2SMS_API_KEY", "")
 
+# Telegram Bot SOS Settings (env or data/telegram_config.json)
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+TELEGRAM_CONFIG_FILE = os.path.join(BASE_DIR, "data", "telegram_config.json")
+
+
+def get_telegram_config() -> dict:
+    """Returns Telegram Bot token and chat_id from env or saved local config."""
+    import json
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip().strip('"').strip("'")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip().strip('"').strip("'")
+    bot_username = ""
+    if os.path.exists(TELEGRAM_CONFIG_FILE):
+        try:
+            with open(TELEGRAM_CONFIG_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                if not token:
+                    token = str(saved.get("bot_token") or "").strip()
+                if not chat_id:
+                    chat_id = str(saved.get("chat_id") or "").strip()
+                bot_username = str(saved.get("bot_username") or "").strip()
+        except Exception:
+            pass
+    return {
+        "bot_token": token,
+        "chat_id": chat_id,
+        "bot_username": bot_username,
+        "configured": bool(token and chat_id),
+    }
+
 
 def get_sos_phone_number() -> str:
     """Returns configured SOS target phone number from environment variables."""

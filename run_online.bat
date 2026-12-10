@@ -1,7 +1,7 @@
 @echo off
-title AI Smart Assist - Online Cloudflare Host
+title XGroupOfTech Smart Assist - Online Cloudflare Host
 echo ========================================================
-echo        STARTING AI SMART ASSIST - ONLINE HOSTING
+echo      STARTING XGROUPOFTECH SMART ASSIST - ONLINE HOSTING
 echo ========================================================
 echo.
 

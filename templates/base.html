@@ -6,24 +6,55 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>{% block title %}AI Smart Assist{% endblock %}</title>
+  <title>{% block title %}Smart Assist - Visually Impaired System{% endblock %}</title>
+  <script src="/backend_config.js"></script>
+  <script>
+    (function () {
+      var apiBase = (window.SMART_ASSIST_API_BASE || "").replace(/\/+$/, "");
+      if (!apiBase || typeof window.fetch !== "function") return;
+      var origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        if (typeof input === "string" && input.indexOf("/api/") === 0) {
+          input = apiBase + input;
+        } else if (input && typeof input === "object" && typeof input.url === "string") {
+          try {
+            var u = new URL(input.url, window.location.origin);
+            if (u.origin === window.location.origin && u.pathname.indexOf("/api/") === 0) {
+              input = new Request(apiBase + u.pathname + u.search, input);
+            }
+          } catch (_) {}
+        }
+        return origFetch(input, init);
+      };
+    })();
+  </script>
+  <link rel="icon" type="image/jpeg" href="/static/images/brand_logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-gradient: linear-gradient(135deg, #f7bfe9 0%, #f4b4e7 25%, #eda5f3 60%, #e29af6 100%);
-      --glass-bg: rgba(255, 255, 255, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.92);
-      --glass-shadow: 0 16px 36px rgba(168, 85, 247, 0.22);
-      --text-dark: #1e112a;
-      --text-purple: #7e22ce;
+      --bg-gradient: linear-gradient(135deg, #dceafe 0%, #eef5ff 46%, #f8fafc 100%);
+      --glass-bg: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(226, 232, 240, 0.95);
+      --glass-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --text-dark: #0f172a;
+      --text-purple: #ea580c;
       --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, select {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
+    button, a, summary, [role="button"] {
+      touch-action: manipulation;
     }
 
     html, body {
@@ -41,7 +72,7 @@
       user-select: none;
     }
 
-    /* Floating 3D Gradient Spheres & Bubbles Atmosphere */
+    /* Clean Corporate Pro Ice-Blue & Warm Amber Ambient Canvas */
     .bg-spheres-container {
       position: fixed;
       inset: 0;
@@ -51,117 +82,71 @@
       pointer-events: none;
       z-index: 0;
       overflow: hidden;
+      background-image:
+        linear-gradient(rgba(37, 99, 235, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 99, 235, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
     }
 
-    /* 1. Giant Top Center Sphere (White / Lavender 3D Glow) */
+    /* 1. Top Right Soft Warm Gold/Orange Corporate Glow */
     .sphere-top-center {
       position: absolute;
-      width: 480px;
-      height: 480px;
-      top: -140px;
-      left: 50%;
-      transform: translateX(-50%);
+      width: 560px;
+      height: 460px;
+      top: -150px;
+      right: -110px;
+      left: auto;
+      transform: none;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.98) 0%, rgba(246, 205, 255, 0.85) 45%, rgba(225, 160, 255, 0.45) 75%, transparent 100%);
-      box-shadow: 0 0 100px rgba(255, 220, 255, 0.75);
-      animation: floatSphere1 18s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(249, 115, 22, 0.10) 50%, transparent 76%);
+      filter: blur(26px);
+      animation: floatSphere1 22s ease-in-out infinite alternate;
     }
 
-    /* 2. Middle Left Cyan-to-Magenta Gradient Pill */
-    .sphere-left-pill {
-      position: absolute;
-      width: 135px;
-      height: 250px;
-      left: -40px;
-      top: 28%;
-      border-radius: 80px;
-      background: linear-gradient(145deg, #7dd3fc 0%, #c084fc 45%, #f472b6 100%);
-      box-shadow: 0 20px 50px rgba(244, 114, 182, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.7);
-      opacity: 0.90;
-      animation: floatSphere2 15s ease-in-out infinite alternate;
+    .sphere-left-pill,
+    .sphere-right-blob,
+    .bubble-cyan,
+    .bubble-violet {
+      display: none;
     }
 
-    /* 3. Bottom Left Deep Indigo / Violet Orb */
+    /* 2. Bottom Left Soft Sky-Blue Corporate Glow */
     .sphere-bottom-left {
       position: absolute;
-      width: 220px;
-      height: 220px;
-      left: -50px;
-      bottom: 25px;
+      width: 460px;
+      height: 460px;
+      left: -150px;
+      bottom: -150px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #d8b4fe 0%, #a855f7 50%, #6366f1 100%);
-      box-shadow: 0 20px 55px rgba(99, 102, 241, 0.5), inset 0 4px 10px rgba(255, 255, 255, 0.7);
-      opacity: 0.85;
-      animation: floatSphere3 17s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, rgba(147, 197, 253, 0.10) 55%, transparent 78%);
+      filter: blur(34px);
+      animation: floatSphere3 20s ease-in-out infinite alternate;
     }
 
-    /* 4. Middle Right Cyan-Purple Liquid Blob */
-    .sphere-right-blob {
-      position: absolute;
-      width: 145px;
-      height: 290px;
-      right: -45px;
-      top: 20%;
-      border-radius: 90px;
-      background: linear-gradient(175deg, #c084fc 0%, #f472b6 40%, #67e8f9 100%);
-      box-shadow: 0 20px 50px rgba(232, 121, 249, 0.52), inset 0 3px 8px rgba(255, 255, 255, 0.7);
-      opacity: 0.90;
-      animation: floatSphere4 14s ease-in-out infinite alternate;
-    }
-
-    /* 5. Bottom Right Soft Magenta Sphere */
+    /* 3. Bottom Right Soft Amber-Peach Accent Glow */
     .sphere-bottom-right {
       position: absolute;
-      width: 250px;
-      height: 250px;
-      right: -50px;
-      bottom: -30px;
+      width: 420px;
+      height: 420px;
+      right: -130px;
+      bottom: -140px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fbcfe8 0%, #e879f9 60%, #a855f7 100%);
-      box-shadow: 0 20px 60px rgba(232, 121, 249, 0.5);
-      opacity: 0.88;
+      background: radial-gradient(circle, rgba(251, 146, 60, 0.14) 0%, rgba(253, 186, 116, 0.07) 55%, transparent 78%);
+      filter: blur(38px);
     }
 
-    /* 6. Floating Extra Cyan Bubble */
-    .bubble-cyan {
-      position: absolute;
-      width: 75px;
-      height: 75px;
-      left: 18%;
-      top: 14%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #a5f3fc 0%, #38bdf8 60%, #818cf8 100%);
-      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.8);
-      opacity: 0.82;
-      animation: floatBubble1 12s ease-in-out infinite alternate;
-    }
-
-    /* 7. Floating Extra Violet Bubble */
-    .bubble-violet {
-      position: absolute;
-      width: 88px;
-      height: 88px;
-      right: 15%;
-      bottom: 20%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #f5d0fe 0%, #c084fc 55%, #9333ea 100%);
-      box-shadow: 0 12px 35px rgba(192, 132, 252, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.8);
-      opacity: 0.82;
-      animation: floatBubble2 13s ease-in-out infinite alternate;
-    }
-
-    /* 8. Dot Matrix Clusters */
+    /* 4. Subtle Technical Micro-Dots */
     .dot-matrix {
       position: absolute;
-      width: 90px;
-      height: 90px;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.8) 2px, transparent 2px);
-      background-size: 14px 14px;
-      opacity: 0.8;
+      width: 110px;
+      height: 110px;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.14) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+      opacity: 0.5;
       pointer-events: none;
     }
-    .dot-matrix.left { top: 12%; left: 3%; }
-    .dot-matrix.right { top: 10%; right: 4%; }
+    .dot-matrix.left { top: 10%; left: 2.5%; }
+    .dot-matrix.right { bottom: 8%; right: 3%; }
 
     @keyframes floatSphere1 {
       0% { transform: translate(-50%, 0) scale(1); }
@@ -188,7 +173,7 @@
       100% { transform: translateY(22px) translateX(-10px); }
     }
 
-    /* Fixed Clean Header - Zero Overlap & Compact Mobile Friendly */
+    /* Fixed Clean Header - Zero Overlap & Corporate White Navbar */
     .app-header {
       height: 48px;
       width: 100%;
@@ -196,11 +181,11 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 12px;
-      background: rgba(255, 255, 255, 0.75);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1.5px solid var(--glass-border);
-      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.08);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
       z-index: 100;
       flex-shrink: 0;
     }
@@ -214,25 +199,35 @@
     }
 
     .brand-icon {
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #c084fc, #9333ea);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.05rem;
-      box-shadow: 0 3px 10px rgba(147, 51, 234, 0.35);
+      overflow: hidden;
+      padding: 2px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
       flex-shrink: 0;
+    }
+
+    .brand-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 7px;
     }
 
     .brand-name {
       font-size: 0.98rem;
       font-weight: 900;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.2px;
       white-space: nowrap;
       flex-shrink: 0;
-      background: linear-gradient(135deg, #1e112a 0%, #7e22ce 100%);
+      background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -249,9 +244,9 @@
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 999px;
-      background: rgba(147, 51, 234, 0.1);
-      color: #6b21a8;
-      border: 1px solid rgba(147, 51, 234, 0.25);
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
       cursor: pointer;
       white-space: nowrap;
       user-select: none;
@@ -265,8 +260,9 @@
     }
 
     .wake-word-badge:hover {
-      background: rgba(147, 51, 234, 0.18);
-      border-color: #9333ea;
+      background: #fff7ed;
+      border-color: #f97316;
+      color: #c2410c;
     }
 
     .wake-word-badge.wake-active {
@@ -284,13 +280,33 @@
     }
 
     @media (max-width: 480px) {
-      .wake-word-badge {
-        font-size: 0.70rem;
-        padding: 3px 7px;
-        max-width: 95px;
+      .app-header {
+        padding: 0 8px;
+      }
+      .brand-link {
+        gap: 6px;
+      }
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        padding: 1.5px;
       }
       .brand-name {
-        font-size: 0.92rem;
+        font-size: 0.84rem;
+      }
+      .header-mic-pill {
+        gap: 4px;
+      }
+      .wake-word-badge {
+        font-size: 0.66rem;
+        padding: 3px 6px;
+        max-width: 82px;
+      }
+      .mic-button {
+        width: 28px;
+        height: 28px;
+        font-size: 0.9rem;
       }
     }
 
@@ -337,65 +353,92 @@
     }
 
     .voice-status-dot.speaking {
-      background: #9333ea;
-      box-shadow: 0 0 12px rgba(147, 51, 234, 1);
+      background: #f97316;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.85);
       transform: scale(1.3);
+    }
+
+    .mic-inline-icon {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
     }
 
     .mic-button {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      border: none;
-      background: linear-gradient(135deg, #c084fc, #9333ea);
-      color: #fff;
-      font-size: 1rem;
+      border: 1.5px solid rgba(249, 115, 22, 0.45);
+      background: #ffffff;
+      color: #1e293b;
+      padding: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(147, 51, 234, 0.35);
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.22);
       flex-shrink: 0;
     }
     .mic-button:active {
       transform: scale(0.92);
     }
-      font-size: 1.15rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(147, 51, 234, 0.35);
-    }
-    .mic-button:active {
-      transform: scale(0.92);
-    }
 
-    /* Desktop Navigation (Completely hidden on mobile) */
+    /* Desktop Navigation (Hidden on mobile) */
     .desktop-nav {
       display: none;
     }
     @media (min-width: 860px) {
+      .app-header {
+        height: 58px;
+        padding: 0 28px;
+      }
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        padding: 2px;
+      }
+      .brand-name {
+        font-size: 1.14rem;
+      }
+      .wake-word-badge {
+        max-width: 240px;
+        font-size: 0.82rem;
+        padding: 6px 14px;
+      }
+      .wake-word-badge.wake-active {
+        max-width: 240px;
+      }
+      .mic-button {
+        width: 36px;
+        height: 36px;
+        font-size: 1.1rem;
+      }
       .desktop-nav {
         display: flex;
+        align-items: center;
         gap: 8px;
       }
       .desktop-nav a {
         text-decoration: none;
-        font-size: 0.95rem;
+        font-size: 0.92rem;
         font-weight: 800;
-        color: var(--text-dark);
-        padding: 6px 14px;
-        border-radius: 14px;
-        transition: background 0.2s ease;
+        color: #334155;
+        padding: 7px 14px;
+        border-radius: 12px;
+        white-space: nowrap;
+        transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
       }
       .desktop-nav a.active, .desktop-nav a:hover {
-        background: rgba(147, 51, 234, 0.15);
-        color: var(--text-purple);
+        background: rgba(249, 115, 22, 0.12);
+        color: #ea580c;
       }
     }
 
-    /* Main Viewport Container - 100dvh Exact Fit with Smooth Page Entrance */
+    /* Main Viewport Container - Responsive Mobile & PC Fit */
     #main-content {
       height: calc(100% - 48px);
       height: calc(100dvh - 48px);
@@ -407,7 +450,18 @@
       flex-direction: column;
       box-sizing: border-box;
       overflow: hidden !important;
+      position: relative;
+      z-index: 1;
       animation: pageEntrance 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @media (min-width: 860px) {
+      #main-content {
+        height: calc(100% - 58px);
+        height: calc(100dvh - 58px);
+        max-width: 1140px;
+        padding: 16px 28px 20px 28px;
+      }
     }
 
     @keyframes pageEntrance {
@@ -428,9 +482,9 @@
       width: 100vw;
       height: 100vh;
       height: 100dvh;
-      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.96) 0%, rgba(245, 233, 255, 0.97) 50%, rgba(230, 205, 255, 0.98) 100%);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.97) 0%, rgba(239, 246, 255, 0.98) 55%, rgba(226, 232, 240, 0.99) 100%);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
       z-index: 99999999;
       display: flex;
       align-items: center;
@@ -462,7 +516,7 @@
       width: 230px;
       height: 230px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, rgba(147, 51, 234, 0.15) 60%, transparent 100%);
+      background: radial-gradient(circle, rgba(249, 115, 22, 0.25) 0%, rgba(59, 130, 246, 0.12) 60%, transparent 100%);
       filter: blur(24px);
       z-index: 1;
       animation: pulseGlow 1.4s ease-in-out infinite alternate;
@@ -472,9 +526,9 @@
       width: 104px;
       height: 104px;
       border-radius: 30px;
-      background: linear-gradient(135deg, #ffffff, #f3e8ff);
-      box-shadow: 0 16px 45px rgba(147, 51, 234, 0.38), inset 0 2px 6px rgba(255, 255, 255, 0.9);
-      border: 2px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(135deg, #ffffff, #eff6ff);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12), inset 0 2px 6px rgba(255, 255, 255, 0.95);
+      border: 1.5px solid #cbd5e1;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -500,7 +554,7 @@
       top: 52px;
       left: 50%;
       border-radius: 50%;
-      border: 2px solid rgba(147, 51, 234, 0.45);
+      border: 2px solid rgba(249, 115, 22, 0.42);
       transform: translate(-50%, -50%);
       pointer-events: none;
       opacity: 0;
@@ -531,7 +585,7 @@
       margin-top: 22px;
       font-size: 1.4rem;
       font-weight: 900;
-      color: #1e112a;
+      color: #0f172a;
       letter-spacing: -0.4px;
       z-index: 2;
     }
@@ -540,7 +594,7 @@
       margin-top: 4px;
       font-size: 0.92rem;
       font-weight: 700;
-      color: #7e22ce;
+      color: #ea580c;
       z-index: 2;
     }
 
@@ -590,20 +644,20 @@
       text-decoration: none !important;
       font-size: 0.82rem !important;
       font-weight: 800 !important;
-      color: #6b21a8 !important;
-      background: rgba(255, 255, 255, 0.92) !important;
-      border: 1.5px solid var(--glass-border) !important;
+      color: #1e293b !important;
+      background: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
       padding: 5px 11px !important;
       border-radius: 14px !important;
       white-space: nowrap !important;
       flex-shrink: 0 !important;
-      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.12) !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
     }
 
     .sub-title {
       font-size: 0.90rem !important;
       font-weight: 900 !important;
-      color: #1f1235 !important;
+      color: #0f172a !important;
       text-align: center !important;
       white-space: nowrap !important;
       overflow: hidden !important;
@@ -618,14 +672,36 @@
       height: 32px !important;
       min-width: 32px !important;
       border-radius: 50% !important;
-      border: 1.5px solid var(--glass-border) !important;
-      background: rgba(255, 255, 255, 0.92) !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #1e293b !important;
       font-size: 0.95rem !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       flex-shrink: 0 !important;
-      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.12) !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    @media (min-width: 900px) {
+      .sub-header-bar {
+        height: 44px !important;
+        min-height: 44px !important;
+        margin-bottom: 6px !important;
+      }
+      .btn-back {
+        font-size: 0.92rem !important;
+        padding: 7px 16px !important;
+      }
+      .sub-title {
+        font-size: 1.25rem !important;
+      }
+      .btn-replay {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+        font-size: 1.1rem !important;
+      }
     }
 
     /* Global Emergency SOS Modal */
@@ -704,27 +780,33 @@
   <!-- Clean Top Bar -->
   <header class="app-header" role="banner">
     <a href="/" class="brand-link" aria-label="Home">
-      <div class="brand-icon">💎</div>
-      <span class="brand-name">AI SMART ASSIST</span>
+      <div class="brand-icon">
+        <img src="/static/images/brand_logo.jpg" alt="Logo" class="brand-logo-img">
+      </div>
+      <span class="brand-name" data-i18n="brand_name">SMART ASSIST</span>
     </a>
 
     <!-- Desktop Nav Links -->
     <nav class="desktop-nav" aria-label="Desktop Navigation">
-      <a href="/" class="{% if active_page == 'home' %}active{% endif %}">🏠 Home</a>
-      <a href="/currency" class="{% if active_page == 'currency' %}active{% endif %}">💵 Currency</a>
-      <a href="/objects" class="{% if active_page == 'objects' %}active{% endif %}">🔍 Objects</a>
-      <a href="/bills" class="{% if active_page == 'bills' %}active{% endif %}">🧾 Bills</a>
-      <a href="/emergency" style="color: #dc2626;">🚨 SOS</a>
+      <a href="/" class="{% if active_page == 'home' %}active{% endif %}" data-i18n="nav_home">🏠 Home</a>
+      <a href="/currency" class="{% if active_page == 'currency' %}active{% endif %}" data-i18n="nav_currency">💵 Currency</a>
+      <a href="/objects" class="{% if active_page == 'objects' %}active{% endif %}" data-i18n="nav_objects">🔍 Objects</a>
+      <a href="/bills" class="{% if active_page == 'bills' %}active{% endif %}" data-i18n="nav_bills">🧾 Bills</a>
+      <a href="/pay" class="{% if active_page == 'pay' %}active{% endif %}" data-i18n="nav_pay">💳 Pay</a>
+      <a href="/emergency" style="color: #dc2626;" data-i18n="nav_sos">🚨 SOS</a>
     </nav>
 
-    <!-- Sleek Mic Button & Su Zai Zai Wake Badge -->
-    <div class="header-mic-pill" title="Su Zai Zai Voice Assistant">
-      <span id="wakeWordStatus" class="wake-word-badge" onclick="window.voiceAssistant.toggleListening()">
-        🎙️ <b>Su Zai Zai</b> (Say "Hey Zai Zai")
+    <!-- Language Toggle, Mic Status & Voice Button -->
+    <div class="header-mic-pill" title="Voice Assistant">
+      <button type="button" id="langSwitchBtn" class="wake-word-badge" onclick="if(window.voiceAssistant) window.voiceAssistant.toggleLanguage();" data-i18n="lang_btn" title="Switch English / Tamil">
+        🌐 English
+      </button>
+      <span id="wakeWordStatus" class="wake-word-badge" onclick="if(window.voiceAssistant) window.voiceAssistant.toggleListening();">
+        <img src="/static/images/mic_icon.png" alt="" class="mic-inline-icon"> <b>English</b>
       </span>
       <div id="voiceIndicator" class="voice-status-dot" title="Voice Status"></div>
-      <button type="button" class="mic-button" onclick="window.voiceAssistant.toggleListening()" aria-label="Voice Mic" title="Tap to talk to Su Zai Zai">
-        🎙️
+      <button type="button" class="mic-button" onclick="if(window.voiceAssistant) window.voiceAssistant.toggleListening();" aria-label="Voice Mic" title="Tap to speak">
+        <img src="/static/images/mic_icon.png" alt="Mic" style="width: 100%; height: 100%; object-fit: contain; display: block;">
       </button>
     </div>
   </header>
@@ -741,16 +823,16 @@
   <div id="globalSosOverlay" class="global-sos-overlay" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="globalSosTitle">
     <div class="global-sos-card">
       <div class="sos-alarm-pulse">🚨</div>
-      <h2 id="globalSosTitle" style="color: #dc2626; font-size: 1.65rem; font-weight: 900; margin: 8px 0;">EMERGENCY SOS!</h2>
+      <h2 id="globalSosTitle" data-i18n="global_sos_title" style="color: #dc2626; font-size: 1.65rem; font-weight: 900; margin: 8px 0;">EMERGENCY SOS!</h2>
       <div style="background: rgba(220, 38, 38, 0.1); border: 2px solid #dc2626; padding: 10px 14px; border-radius: 16px; margin-bottom: 12px; width: 100%;">
-        <span style="font-size: 0.88rem; font-weight: 800; color: #4b5563;">EMERGENCY CONTACT:</span><br>
-        <strong id="globalSosRecipientDisplay" style="font-size: 1.25rem; color: #dc2626; font-weight: 900; letter-spacing: 0.5px;">Configured Emergency Contact</strong>
+        <span data-i18n="global_sos_contact_lbl" style="font-size: 0.88rem; font-weight: 800; color: #4b5563;">EMERGENCY CONTACT:</span><br>
+        <strong id="globalSosRecipientDisplay" data-i18n="global_sos_contact_val" style="font-size: 1.25rem; color: #dc2626; font-weight: 900; letter-spacing: 0.5px;">Configured Emergency Contact</strong>
       </div>
-      <p id="globalSosStatusText" style="font-size: 0.98rem; font-weight: 700; color: #1e112a; margin-bottom: 14px; line-height: 1.4;">
-        Capturing live GPS coordinates &amp; dispatching automatic SMS via TextBee Android Gateway...
+      <p id="globalSosStatusText" data-i18n="global_sos_status" style="font-size: 0.98rem; font-weight: 700; color: #1e112a; margin-bottom: 14px; line-height: 1.4;">
+        Capturing live GPS coordinates &amp; dispatching automatic SMS...
       </p>
       <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-        <button type="button" onclick="dismissGlobalSOS()" class="global-sos-btn" style="background: #1f1235; color: #ffffff; border: none; font-size: 1rem; padding: 12px; border-radius: 14px; font-weight: 900;">
+        <button type="button" onclick="dismissGlobalSOS()" data-i18n="global_sos_dismiss" class="global-sos-btn" style="background: #1f1235; color: #ffffff; border: none; font-size: 1rem; padding: 12px; border-radius: 14px; font-weight: 900;">
           Dismiss Alert
         </button>
       </div>
@@ -762,13 +844,15 @@
     <div class="launch-spinner-box">
       <div class="launch-glow-backdrop"></div>
       <div class="launch-icon-wrapper" id="launchIconWrapper">
-        <span class="launch-icon" id="launchIcon">💎</span>
+        <span class="launch-icon" id="launchIcon">
+          <img src="/static/images/brand_logo.jpg" alt="Logo" style="width: 68px; height: 68px; object-fit: contain; border-radius: 14px; display: block;">
+        </span>
       </div>
       <div class="launch-ripple-ring ring-1"></div>
       <div class="launch-ripple-ring ring-2"></div>
       <div class="launch-ripple-ring ring-3"></div>
-      <div class="launch-title" id="launchTitle">Opening...</div>
-      <div class="launch-sub" id="launchSub">AI Smart Assist</div>
+      <div class="launch-title" id="launchTitle" data-i18n="launch_title_default">Opening...</div>
+      <div class="launch-sub" id="launchSub" data-i18n="launch_sub_default">Smart Assist System</div>
     </div>
   </div>
 
@@ -779,11 +863,17 @@
       const iconEl = document.getElementById('launchIcon');
       const titleEl = document.getElementById('launchTitle');
       const subEl = document.getElementById('launchSub');
-      const lang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || localStorage.getItem('app_language') || 'ta';
+      const lang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || localStorage.getItem('app_language') || 'en';
       
-      if (iconEl) iconEl.textContent = icon;
+      if (iconEl) {
+        if (!icon || icon === '💎' || icon === '🏠') {
+          iconEl.innerHTML = '<img src="/static/images/brand_logo.jpg" alt="Logo" style="width: 68px; height: 68px; object-fit: contain; border-radius: 14px; display: block;">';
+        } else {
+          iconEl.textContent = icon;
+        }
+      }
       if (titleEl) titleEl.textContent = (lang === 'ta') ? labelTa : labelEn;
-      if (subEl) subEl.textContent = (lang === 'ta') ? labelEn : "AI Smart Assist";
+      if (subEl) subEl.textContent = (lang === 'ta') ? "ஸ்மார்ட் உதவி அமைப்பு" : "Smart Assist System";
 
       // Highlight matched tile on screen if available
       const matchedTile = document.querySelector(`[data-url="${url}"]`);
@@ -807,7 +897,7 @@
       if (backBtn && backBtn.getAttribute('href') === '/') {
         e.preventDefault();
         if (window.voiceAssistant) {
-          const lang = window.voiceAssistant.currentLanguage || 'ta';
+          const lang = window.voiceAssistant.currentLanguage || 'en';
           window.voiceAssistant.speak(lang === 'ta' ? "முகப்பு பக்கம் திறக்கப்படுகிறது." : "Opening Home.");
         }
         window.openAppWithTransition('/', '🏠', 'Opening Home...', 'முகப்பு பக்கம் திறக்கப்படுகிறது...');
@@ -818,8 +908,252 @@
   <!-- Hidden Voice Helper Elements for speech.js compatibility -->
   <span id="voiceStatusText" style="display: none;">Ready</span>
 
-  <script src="/static/js/speech.js?v=20.0"></script>
+  <script src="/static/js/speech.js?v=24.0"></script>
   <script src="/static/js/camera.js?v=12.0"></script>
+  <script>
+    // Global Firebase Hardware Bridge (ESP32-S3 Box 1 -> sakthi-project-50e59 RTDB -> Website)
+    (function initFirebaseHardwareBridge() {
+      const FB_BASE = "https://sakthi-project-50e59-default-rtdb.firebaseio.com/devices/nav_box_01";
+      const FB_CMD_URL = FB_BASE + "/live_command.json";
+      const FB_PAGE_URL = FB_BASE + "/page_state.json";
+      const LAST_CMD_KEY = "smart_assist_hw_last_cmd";
+      const MAX_CMD_AGE_MS = 25000;
+
+      function getCurrentPageKey() {
+        const path = window.location.pathname || "/";
+        if (path.startsWith("/currency")) return "currency";
+        if (path.startsWith("/objects")) return "objects";
+        if (path.startsWith("/bills")) return "bills";
+        if (path.startsWith("/pay")) return "pay";
+        if (path.startsWith("/emergency")) return "emergency";
+        return "home";
+      }
+
+      // Sync active website page to Firebase page_state
+      try {
+        fetch(FB_PAGE_URL, {
+          method: "PATCH",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active_page: getCurrentPageKey(), updated_at: Date.now() })
+        }).catch(() => {});
+      } catch (e) {}
+
+      function markConsumed(cmdKey) {
+        sessionStorage.setItem(LAST_CMD_KEY, cmdKey);
+        fetch(FB_CMD_URL, {
+          method: "PATCH",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ consumed: true })
+        }).catch(() => {});
+      }
+
+      function triggerScanOnCurrentPage() {
+        const page = getCurrentPageKey();
+        if (page === "currency" && typeof window.handleMainActionClick === "function") {
+          window.handleMainActionClick();
+          return;
+        }
+        if (page === "objects" && typeof window.handleMainActionClick === "function") {
+          window.handleMainActionClick();
+          return;
+        }
+        if (page === "bills" && typeof window.captureAndReadBill === "function") {
+          window.captureAndReadBill();
+          return;
+        }
+        if (page === "pay" && typeof window.smartPaymentVoiceAction === "function") {
+          window.smartPaymentVoiceAction("capture_qr");
+          return;
+        }
+        if (page === "emergency" && typeof window.triggerSOS === "function") {
+          window.triggerSOS();
+          return;
+        }
+        if (window.voiceAssistant) {
+          const lang = window.voiceAssistant.currentLanguage || "en";
+          window.voiceAssistant.speak(
+            lang === "ta" ? "ஸ்கேன் செய்ய ஒரு பகுதியைத் தேர்ந்தெடுக்கவும்." : "Select Currency, Objects, Bills, or Pay to scan.",
+            lang
+          );
+        }
+      }
+
+      function dispatchHardwareCommand(cmd, isInitialSnapshot = false) {
+        if (!cmd || typeof cmd !== "object") return;
+        if (cmd.consumed !== false) {
+          sessionStorage.removeItem(LAST_CMD_KEY);
+          return;
+        }
+
+        const seq = Number(cmd.seq || 0);
+        const createdAt = Number(cmd.created_at || 0);
+        const cmdKey = `${seq}:${createdAt}`;
+        if (sessionStorage.getItem(LAST_CMD_KEY) === cmdKey) return;
+
+        // On initial page-load snapshot only, ignore stale commands (> 25s old)
+        if (isInitialSnapshot && createdAt > 1000000000000 && (Date.now() - createdAt) > MAX_CMD_AGE_MS) {
+          markConsumed(cmdKey);
+          return;
+        }
+
+        markConsumed(cmdKey);
+
+        const action = String(cmd.action || "").toUpperCase();
+        const mod = String(cmd.module || "").toLowerCase();
+        const page = getCurrentPageKey();
+
+        if (action === "OPEN_AND_SCAN") {
+          const map = {
+            currency: { url: "/currency?autoscan=1", icon: "💵", en: "Opening Currency Scanner...", ta: "ரூபாய் நோட்டு ஸ்கேன் திறக்கிறது..." },
+            objects:  { url: "/objects?autoscan=1",  icon: "🔍", en: "Opening Object Scanner...",   ta: "பொருள் அறிதல் திறக்கிறது..." },
+            bills:    { url: "/bills?autoscan=1",    icon: "🧾", en: "Opening Bill Reader...",      ta: "பில் ரீடர் திறக்கிறது..." }
+          };
+          const target = map[mod];
+          if (!target) return;
+          if (page === mod) {
+            triggerScanOnCurrentPage();
+          } else {
+            window.openAppWithTransition(target.url, target.icon, target.en, target.ta);
+          }
+          return;
+        }
+
+        if (action === "OPEN_PAY") {
+          if (page === "pay") {
+            if (typeof window.smartPaymentJoystickAction === "function") {
+              window.smartPaymentJoystickAction("ok");
+            }
+          } else {
+            window.openAppWithTransition("/pay", "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+          }
+          return;
+        }
+
+        if (action === "TRIGGER_SOS") {
+          if (page === "emergency" && typeof window.triggerSOS === "function") {
+            window.triggerSOS();
+          } else {
+            window.openAppWithTransition("/emergency?auto=true", "🚨", "Triggering Emergency SOS...", "அவசர உதவி அனுப்பப்படுகிறது...");
+          }
+          return;
+        }
+
+        if (action === "TRIGGER_SCAN") {
+          triggerScanOnCurrentPage();
+          return;
+        }
+
+        if (action === "GO_BACK") {
+          if (page !== "home") {
+            if (window.history.length > 1 && document.referrer && document.referrer.indexOf(window.location.host) !== -1) {
+              window.history.back();
+            } else {
+              window.openAppWithTransition("/", "🏠", "Opening Home...", "முகப்பு பக்கம் திறக்கப்படுகிறது...");
+            }
+          }
+          return;
+        }
+
+        if (action === "GO_HOME") {
+          if (page !== "home") {
+            window.openAppWithTransition("/", "🏠", "Opening Home...", "முகப்பு பக்கம் திறக்கப்படுகிறது...");
+          }
+          return;
+        }
+
+        if (action === "PAY_LIST_UP" || action === "PAY_LIST_DOWN" || action === "PAY_OK" || action === "PAY_ENTER" || action === "PAY_SCAN_QR" || action === "PAY_AMOUNT_DIGIT" || action === "PAY_AMOUNT_CLEAR") {
+          if (page !== "pay") {
+            const targetUrl = (action === "PAY_SCAN_QR") ? "/pay?qr=1" : "/pay";
+            window.openAppWithTransition(targetUrl, "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+            return;
+          }
+          if (typeof window.smartPaymentJoystickAction === "function") {
+            const mapJoy = {
+              PAY_LIST_UP: "list_up",
+              PAY_LIST_DOWN: "list_down",
+              PAY_OK: "ok",
+              PAY_ENTER: "enter",
+              PAY_SCAN_QR: "scan_qr",
+              PAY_AMOUNT_DIGIT: "amount_digit",
+              PAY_AMOUNT_CLEAR: "amount_clear"
+            };
+            window.smartPaymentJoystickAction(mapJoy[action], { value: cmd.value });
+          }
+          return;
+        }
+
+        if (action === "PAY_CONFIRM" && page === "pay") {
+          const modal = document.getElementById("paymentConfirmModal");
+          if (modal && modal.style.display === "flex" && typeof window.authorizeConfirmedPayment === "function") {
+            window.authorizeConfirmedPayment("PHYSICAL_ESP32_KEYPAD");
+          } else if (typeof window.smartPaymentVoiceAction === "function") {
+            window.smartPaymentVoiceAction("confirm_payment");
+          }
+          return;
+        }
+
+        if (action === "PAY_CANCEL" && page === "pay") {
+          if (typeof window.smartPaymentVoiceAction === "function") {
+            window.smartPaymentVoiceAction("cancel_payment");
+          }
+        }
+      }
+
+      let sseConnected = false;
+      let sawInitialPut = false;
+
+      if (typeof EventSource !== "undefined") {
+        try {
+          const es = new EventSource(FB_CMD_URL);
+          es.onopen = () => { sseConnected = true; };
+          es.onerror = () => { sseConnected = false; };
+          es.addEventListener("put", (e) => {
+            try {
+              const payload = JSON.parse(e.data);
+              const isInit = !sawInitialPut;
+              sawInitialPut = true;
+              dispatchHardwareCommand(payload && payload.data, isInit);
+            } catch (err) {}
+          });
+          es.addEventListener("patch", () => {
+            fetch(FB_CMD_URL).then(r => r.json()).then((d) => dispatchHardwareCommand(d, false)).catch(() => {});
+          });
+        } catch (err) {}
+      }
+
+      // Fallback poll only if SSE stream is not active
+      setInterval(() => {
+        if (!sseConnected) {
+          fetch(FB_CMD_URL).then(r => r.json()).then((d) => dispatchHardwareCommand(d, false)).catch(() => {});
+        }
+      }, 4000);
+    })();
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBoI8qJhxuVuh2pBEix-FaRMUJoeoUWcO8",
+      authDomain: "sakthi-project-50e59.firebaseapp.com",
+      databaseURL: "https://sakthi-project-50e59-default-rtdb.firebaseio.com",
+      projectId: "sakthi-project-50e59",
+      storageBucket: "sakthi-project-50e59.firebasestorage.app",
+      messagingSenderId: "153633807556",
+      appId: "1:153633807556:web:674b96894735a422e17d91",
+      measurementId: "G-MDN8RFDM8K"
+    };
+
+    try {
+      const firebaseApp = initializeApp(firebaseConfig);
+      window.firebaseApp = firebaseApp;
+      if (typeof window !== "undefined") {
+        getAnalytics(firebaseApp);
+      }
+    } catch (e) {}
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

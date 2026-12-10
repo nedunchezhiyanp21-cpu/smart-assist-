@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}AI Multi-Object Recognition{% endblock %}
+{% block title %}Object Recognition - Smart Assist{% endblock %}
 
 {% block content %}
 <div class="page-flex-layout">
 
   <!-- Compact Top Bar -->
   <div class="sub-header-bar">
-    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
-    <div class="sub-title">🔍 Object Recognition</div>
+    <a href="/" class="btn-back" data-i18n="back_home" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title" data-i18n="objects_page_title">🔍 Object Recognition</div>
     <div class="header-actions">
       <button class="btn-replay" onclick="speakCurrentObject()" title="Replay voice announcement" aria-label="Replay Voice">🔊</button>
     </div>
@@ -26,9 +26,9 @@
       <div class="lens-glow-ring">
         <span class="lens-icon">📷</span>
       </div>
-      <div class="overlay-msg-title">Camera Inactive</div>
-      <div class="overlay-msg-sub">Tap anywhere here or use the button below</div>
-      <button type="button" class="btn-big-camera-action" onclick="triggerMobileCamera(event)">
+      <div class="overlay-msg-title" data-i18n="camera_inactive">Camera Inactive</div>
+      <div class="overlay-msg-sub" data-i18n="camera_inactive_sub">Tap anywhere here or use the button below</div>
+      <button type="button" class="btn-big-camera-action" data-i18n="open_camera_photo" onclick="triggerMobileCamera(event)">
         📸 Open Camera / Take Photo
       </button>
     </div>
@@ -39,7 +39,7 @@
       <div class="scan-progress-box">
         <div class="scan-progress-status">
           <span class="scan-pulse-dot"></span>
-          <span class="scan-status-text" id="scanStatusText">Scanning Objects...</span>
+          <span class="scan-status-text" id="scanStatusText" data-i18n="objects_scanning">Scanning Objects...</span>
           <span class="scan-pct-number" id="scanPctText">0%</span>
         </div>
         <div class="scan-bar-track">
@@ -55,8 +55,8 @@
   <!-- Result Readout Card: How many objects + Names in one clean box -->
   <div class="result-readout-card" id="resultCard" aria-live="polite">
     <div class="readout-top-row">
-      <div class="readout-denom" id="objectTitleText">Ready to Scan</div>
-      <span class="confidence-pill" id="objBadge">Ready</span>
+      <div class="readout-denom" id="objectTitleText" data-i18n="objects_default_status">Ready to Scan</div>
+      <span class="confidence-pill" id="objBadge" data-i18n="ready_badge">Ready</span>
     </div>
 
     <!-- Clear, simple list of detected object names -->
@@ -68,8 +68,8 @@
 
   <!-- Large Primary Action Buttons -->
   <div class="action-footer">
-    <button class="btn-primary-capture" id="captureActionBtn" onclick="handleMainActionClick()" aria-label="Identify Objects">
-      🔍 Identify Objects / பொருள் அறிதல்
+    <button class="btn-primary-capture" id="captureActionBtn" data-i18n="objects_btn_scan" onclick="handleMainActionClick()" aria-label="Identify Objects">
+      🔍 Identify Objects
     </button>
   </div>
 
@@ -387,7 +387,7 @@
     color: #1f1235;
   }
 
-  .gemini-status-pill {
+  .vision-status-pill {
     font-size: 0.72rem;
     font-weight: 800;
     padding: 3px 8px;
@@ -400,7 +400,7 @@
     gap: 4px;
     letter-spacing: 0.2px;
   }
-  .gemini-status-pill.offline {
+  .vision-status-pill.offline {
     background: rgba(239, 68, 68, 0.15);
     color: #dc2626;
     border-color: rgba(239, 68, 68, 0.3);
@@ -479,7 +479,7 @@
     .readout-speech { font-size: 0.88rem; }
     .btn-primary-capture { min-height: 46px; font-size: 1.02rem; }
   }
-  @media (max-width: 380px), (max-height: 680px) {
+  @media (max-width: 380px), (max-width: 899px) and (max-height: 680px) {
     .camera-viewport-card { max-height: 44vh; }
     .readout-denom { font-size: 1.12rem; }
     .readout-speech { font-size: 0.80rem; }
@@ -487,25 +487,59 @@
     .sub-title { font-size: 0.92rem; }
     .btn-back { font-size: 0.78rem; padding: 3px 8px; }
     .btn-scan-mode { font-size: 0.70rem; padding: 3px 7px; }
-    .gemini-status-pill { font-size: 0.68rem; padding: 2px 6px; }
+    .vision-status-pill { font-size: 0.68rem; padding: 2px 6px; }
     .btn-replay { width: 28px; height: 28px; font-size: 0.85rem; }
     .lens-glow-ring { width: 40px; height: 40px; }
     .lens-icon { font-size: 1.2rem; }
   }
-    box-shadow: 0 8px 24px rgba(6, 182, 212, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    user-select: none;
-    transition: transform 0.15s ease;
-  }
-  .btn-primary-capture:active { transform: scale(0.97); }
 
-  @media (max-width: 480px) {
-    .readout-denom { font-size: 1.25rem; }
-    .readout-speech { font-size: 0.90rem; }
-    .btn-primary-capture { min-height: 52px; font-size: 1.15rem; }
+  /* Desktop / PC Widescreen 2-Column Layout */
+  @media (min-width: 900px) {
+    .page-flex-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px 20px;
+      align-items: stretch;
+    }
+    .page-flex-layout .sub-header-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .page-flex-layout .camera-viewport-card {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      max-height: none;
+      height: 100%;
+      min-height: 360px;
+    }
+    .page-flex-layout .result-readout-card {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 20px 22px;
+      justify-content: flex-start;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .page-flex-layout .readout-denom {
+      font-size: 1.65rem;
+    }
+    .page-flex-layout .readout-speech {
+      font-size: 1.05rem;
+    }
+    .page-flex-layout .action-footer {
+      grid-column: 2;
+      grid-row: 3;
+      padding-bottom: 0;
+    }
+    .page-flex-layout .btn-primary-capture {
+      min-height: 58px;
+      font-size: 1.15rem;
+    }
+    .page-flex-layout .btn-primary-capture:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(6, 182, 212, 0.45);
+    }
   }
 </style>
 {% endblock %}
@@ -520,13 +554,13 @@
   let currentDetectedObjects = [];
   let currentImageW = 0;
   let currentImageH = 0;
-  let currentVisionMode = "hybrid"; // "hybrid" (Gemini + YOLO) or "local" (Pure YOLO)
+  let currentVisionMode = "hybrid"; // "hybrid" (Cloud Vision + Local) or "local"
 
   document.addEventListener("DOMContentLoaded", async () => {
     cameraMgr = new CameraManager("cameraFeed", "snapshotCanvas");
     const started = await cameraMgr.startCamera();
     updateUiForCameraState(started);
-    checkGeminiStatus();
+    checkVisionStatus();
 
     // Auto-scan if navigated with ?autoscan=1
     const urlParams = new URLSearchParams(window.location.search);
@@ -576,26 +610,25 @@
     }
   }
 
-  async function checkGeminiStatus() {
-    const pill = document.getElementById('geminiStatusPill');
+  async function checkVisionStatus() {
+    const pill = document.getElementById('visionStatusPill');
     try {
-      const res = await fetch('/api/gemini-stats');
+      const res = await fetch('/api/vision-stats');
       const data = await res.json();
       if (pill) {
         if (data.configured && data.stats && data.stats.is_enabled) {
-          const modelName = data.stats.model_in_use || "gemini-3.5-flash";
-          pill.textContent = `✨ ${modelName}`;
+          pill.textContent = "✨ Hybrid Vision";
           pill.classList.remove('offline');
-          pill.title = `Google Gemini Active | Total Calls: ${data.stats.total_requests || 0}`;
+          pill.title = `Hybrid Vision Active | Total Calls: ${data.stats.total_requests || 0}`;
         } else {
-          pill.textContent = "🖥️ Local YOLO";
+          pill.textContent = "🖥️ Local Vision";
           pill.classList.add('offline');
-          pill.title = "Local YOLO fallback active";
+          pill.title = "Local Vision fallback active";
         }
       }
     } catch (e) {
       if (pill) {
-        pill.textContent = "✨ Gemini Hybrid";
+        pill.textContent = "✨ Hybrid Vision";
       }
     }
   }
@@ -606,7 +639,7 @@
     if (modeBtn) {
       modeBtn.innerHTML = (currentVisionMode === "hybrid") ? "🌐 Mode: Hybrid" : "🖥️ Mode: Local";
     }
-    const msg = (currentVisionMode === "hybrid") ? "Hybrid Gemini mode activated" : "Local YOLO mode activated";
+    const msg = (currentVisionMode === "hybrid") ? "Hybrid Vision activated" : "Local Vision activated";
     const toast = document.getElementById('toast');
     if (toast) {
       toast.textContent = msg;
@@ -615,15 +648,31 @@
     }
   }
 
+  let lastObjectData = null;
+
+  window.addEventListener('languagechange', (e) => {
+    const lang = e.detail.lang;
+    updateUiForCameraState(cameraMgr && cameraMgr.isStreaming);
+    if (lastObjectData) {
+      renderObjectResult(lastObjectData, false);
+    } else {
+      const titleEl = document.getElementById('objectTitleText');
+      const badgeEl = document.getElementById('objBadge');
+      if (titleEl) titleEl.textContent = window.t('objects_default_status', lang);
+      if (badgeEl) badgeEl.textContent = window.t('ready_badge', lang);
+    }
+  });
+
   function updateUiForCameraState(isStreaming) {
     const overlay = document.getElementById('cameraStartOverlay');
     const mainBtn = document.getElementById('captureActionBtn');
+    const lang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
     if (isStreaming) {
       if (overlay) overlay.style.display = 'none';
-      if (mainBtn) mainBtn.innerHTML = '🔍 Identify Objects';
+      if (mainBtn) mainBtn.textContent = window.t('objects_btn_scan', lang);
     } else {
       if (overlay) overlay.style.display = 'flex';
-      if (mainBtn) mainBtn.innerHTML = '📸 Open Camera / Take Photo';
+      if (mainBtn) mainBtn.textContent = window.t('open_camera_photo', lang);
       stopContinuousScanLoop();
     }
   }
@@ -664,11 +713,11 @@
     }
   }
 
-  function handleGeminiDeepAnalyze() {
+  function handleDeepAnalyze() {
     if (cameraMgr && cameraMgr.isStreaming) {
       const base64Img = cameraMgr.captureFrameBase64();
       if (base64Img) {
-        sendObjectAnalysis(base64Img, true, "gemini");
+        sendObjectAnalysis(base64Img, true, "hybrid");
         return;
       }
     }
@@ -686,7 +735,8 @@
       if (overlay) overlay.style.display = 'none';
 
       const mainBtn = document.getElementById('captureActionBtn');
-      if (mainBtn) mainBtn.innerHTML = '🔄 Take Another Photo';
+      const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+      if (mainBtn) mainBtn.textContent = window.t('take_another_photo', curLang);
 
       sendObjectAnalysis(base64Img, true);
     };
@@ -860,18 +910,19 @@
       }
 
       // 3. Complete progress to 100% then reveal results and speak out loud
+      lastObjectData = data;
       await completeScanProgress();
-      renderObjectResult(data);
+      renderObjectResult(data, true);
 
     } catch (e) {
       console.error(e);
       resetScanProgress();
       if (reqToken >= latestRequestId) {
         titleEl.textContent = (curLang === 'ta') ? "இணைப்பு பிழை" : "Connection Error";
-        badgeEl.textContent = "Error";
+        badgeEl.textContent = (curLang === 'ta') ? "பிழை" : "Error";
         badgeEl.style.background = "rgba(239, 68, 68, 0.15)";
         badgeEl.style.color = "#dc2626";
-        if (speechEl) speechEl.textContent = "Unable to connect to the server.";
+        if (speechEl) speechEl.textContent = (curLang === 'ta') ? "சர்வருடன் இணைக்க முடியவில்லை." : "Unable to connect to the server.";
       }
     } finally {
       if (reqToken >= latestRequestId) {
@@ -999,7 +1050,7 @@
     });
   }
 
-  function renderObjectResult(data) {
+  function renderObjectResult(data, shouldSpeak = true) {
     const titleEl = document.getElementById('objectTitleText');
     const speechEl = document.getElementById('objectSpeechText');
     const badgeEl = document.getElementById('objBadge');
@@ -1060,7 +1111,7 @@
       // Draw bounding boxes on canvas
       drawBoundingBoxes(objects, currentImageW, currentImageH);
 
-      if (window.voiceAssistant) {
+      if (shouldSpeak && window.voiceAssistant) {
         window.voiceAssistant.speak(speech, curLang);
       }
     } else {
@@ -1079,7 +1130,7 @@
 
       drawBoundingBoxes([], currentImageW, currentImageH);
 
-      if (window.voiceAssistant) {
+      if (shouldSpeak && window.voiceAssistant) {
         window.voiceAssistant.speak(failMsg, curLang);
       }
     }
@@ -1089,7 +1140,7 @@
     if (!window.voiceAssistant) return;
     window.voiceAssistant.unlockAudio();
     const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
-    const text = lastSpokenText || (curLang === 'ta' ? "பொருளை கேமராவில் காட்டி Identify Objects அழுத்தவும்." : "Point camera at an object and tap Identify Objects.");
+    const text = lastSpokenText || (curLang === 'ta' ? "பொருளை கேமராவில் காட்டி பொருள் கண்டறியவும் பொத்தானை அழுத்தவும்." : "Point camera at an object and tap Identify Objects.");
     window.voiceAssistant.speak(text, curLang);
   }
 </script>

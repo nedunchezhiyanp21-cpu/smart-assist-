@@ -1,5 +1,5 @@
 ---
-title: AI Smart Assist
+title: XGroupOfTech Smart Assist
 emoji: 💎
 colorFrom: purple
 colorTo: pink
@@ -8,145 +8,107 @@ app_port: 7860
 pinned: false
 ---
 
-# 🌟 AI-Powered Smart Currency & Multimodal Assistive Web System
-### Designed for Blind and Visually Impaired Individuals
+# XGroupOfTech Smart Currency & Multimodal Assistive Web System
+### Manually Engineered by **XGroupOfTech** for Visually Impaired Individuals
 
-An accessible, AI-powered assistive Web Application and Progressive Web App (PWA) with **Deep Neural Network Indian Banknote Detection**, **Multi-Note Cash Calculator**, **Everyday Object Recognition**, **Security Feature Verification**, and **Universal Double-Tap Bilingual Voice Assistant (Tamil & English)**.
+An accessible, in-house engineered assistive Web Application and Progressive Web App (PWA) developed manually by **XGroupOfTech**, featuring **Indian Banknote Recognition**, **Multi-Note Cash Calculator**, **Everyday Object & Scene Recognition**, **Banknote Security Feature Verification**, **Smart Bill & Receipt Verification**, **Live GPS Emergency SOS SMS**, and a **100% Bilingual Voice & UI System (English & Tamil)**.
 
 ---
 
-## 📁 Project File & Folder Organization (ப்ராப்பர் ஃபைல் ஆர்கனைசேஷன்)
+## Project File & Folder Organization
 
 ```text
 smart_currency_web/
 │
-├── 📂 ai_engine/                    # [Backend AI Processing Core]
-│   ├── __init__.py                  # Exposes clean module interfaces
-│   ├── camera_processor.py          # 📷 CAMERA MODULE: Base64 decoding, blur check & enhancement
-│   ├── currency_detector.py         # 💵 Banknote Recognition & Multi-Note Cash Calculator (YOLOv8)
-│   ├── object_detector.py           # 🔍 Real-Time Object Recognition Engine (YOLOv5)
-│   ├── suspicious_screener.py       # 🛡️ Banknote Security Thread & Authenticity Verification
-│   └── bill_verifier.py             # 🧾 Printed Receipt & Store Bill OCR Math Verifier
+├── ai_engine/                       # [XGroupOfTech Backend Processing Modules]
+│   ├── __init__.py                  # Clean interface exports for XGroupOfTech engine modules
+│   ├── camera_processor.py          # Frame Engine: Base64 decoding, blur scoring, CLAHE contrast
+│   ├── currency_detector.py         # Currency Detector: Multi-angle ONNX banknote detection & cash counter
+│   ├── ensemble_currency.py         # XGroupOfTech Currency Ensemble: High-accuracy note & stack fusion
+│   ├── xgt_currency_vision.py       # XGroupOfTech Cloud Currency Vision Engine (EN + TA speech)
+│   ├── xgt_object_vision.py         # XGroupOfTech Cloud Vision Engine (Objects, color & spatial cues)
+│   ├── object_detector.py           # XGroupOfTech Hybrid Object & Spatial Localization Engine
+│   ├── suspicious_screener.py       # Authenticity Engine: Banknote security thread & ratio inspection
+│   └── bill_verifier.py             # Smart Bill Engine: Printed receipt line-item & tax/total verification
 │
-├── 📂 models/                       # [Pre-Trained Deep Learning Neural Models]
-│   ├── yolov8n_currency_best.onnx   # Trained Indian Banknote Model (₹10, ₹20, ₹50, ₹100, ₹200, ₹500)
-│   ├── yolov5m.onnx                 # Real-time MS COCO Object Detection Model (Medium)
-│   └── yolov5s.onnx                 # Lightweight Object Detection Model (Small)
+├── models/                          # [XGroupOfTech Local Neural ONNX Weights]
+│   ├── yolov8n_currency_best.onnx   # Custom Indian Banknote Model (₹10, ₹20, ₹50, ₹100, ₹200, ₹500)
+│   ├── yolov5m.onnx                 # Local Object Detection Weights (Medium)
+│   ├── yolov5s.onnx                 # Local Object Detection Weights (Small)
+│   └── yolov8s-worldv2.onnx         # Open-Vocabulary Local Spatial Localization Weights
 │
-├── 📂 static/                       # [Frontend Client Assets & Styles]
-│   ├── 📂 css/
-│   │   └── style.css                # Accessible UI themes & high-contrast styling
-│   ├── 📂 js/
-│   │   ├── camera.js                # 📷 CLIENT CAMERA: WebRTC video stream & snapshot controller
-│   │   ├── speech.js                # 🗣️ VOICE ASSISTANT: Double-tap language toggle & Edge-TTS cache
-│   │   └── lucide.min.js            # Accessibility icons
-│   └── 📂 audio_cache/              # Cached neural speech MP3 files for instant offline replay
+├── static/                          # [XGroupOfTech Frontend Assets]
+│   ├── css/
+│   │   └── style.css                # Responsive Desktop/Mobile Glassmorphic & High-Contrast UI
+│   ├── js/
+│   │   ├── camera.js                # WebRTC live camera stream, snapshot & mobile fallback controller
+│   │   ├── speech.js                # 100% EN/TA UI dictionary, Edge-TTS playback & voice command engine
+│   │   └── lucide.min.js            # Accessible vector icon runtime
+│   └── audio_cache/                 # Cached neural speech MP3 files for rapid offline replay
 │
-├── 📂 templates/                    # [Jinja2 HTML Web UI Views]
-│   ├── base.html                    # Master layout with floating 3D gradient bubbles & toast alert
-│   ├── index.html                   # Accessible Single-Card Deck Home Menu (Swipe left/right)
+├── templates/                       # [XGroupOfTech Jinja2 Web Views]
+│   ├── base.html                    # Master navigation shell, desktop topbar, mobile dock & voice bar
+│   ├── index.html                   # XGroupOfTech Assist Hub (Module cards + swipeable deck)
 │   ├── currency.html                # Currency Recognition & Multi-Note Cash Counter Viewport
-│   ├── objects.html                 # Object Recognition ("What am I holding?") Viewport
-│   ├── screening.html               # Suspicious / Fake Note Security Screening Viewport
-│   ├── bills.html                   # Smart Bill & Receipt Math Verification Viewport
-│   ├── location.html                # GPS Location & Address Reader
-│   ├── emergency.html               # Emergency SOS Alert with live GPS WhatsApp dispatch
-│   └── settings.html                # Voice & theme customization options
+│   ├── objects.html                 # Object & Scene Recognition Viewport (Hybrid / Local switcher)
+│   ├── bills.html                   # Smart Bill & Receipt Calculation Verifier Viewport
+│   ├── emergency.html               # Emergency SOS Contacts, Live GPS & Direct SMS Alert Viewport
+│   ├── docs.html                    # In-App XGroupOfTech Engineering Reference
+│   └── settings.html                # Language, Voice Speed & High-Contrast Accessibility Settings
 │
-├── 📂 hardware_firmware/            # [Optional Physical IoT Controller]
-│   └── smart_currency_esp32.ino     # ESP32 Bluetooth BLE 3-Button & Haptic Vibration Firmware
-│
-├── app.py                           # 🚀 Main Flask & Production Waitress Server
-├── config.py                        # App Configuration Settings
-├── requirements.txt                 # Python Dependencies
-└── README.md                        # Complete Documentation & Presentation Guide
+├── scratch/                         # Verification scripts & PDF documentation builder
+├── app.py                           # Main XGroupOfTech Flask & Waitress Production Server
+├── config.py                        # Environment & Application Configuration
+├── requirements.txt                 # Python Runtime Dependencies
+├── run_local.bat                    # One-Click Windows Dependency Check & Local Launcher
+├── run_online.bat                   # One-Click Windows Public HTTPS Tunnel Launcher
+├── Dockerfile                       # Container Deployment Specification (Port 7860)
+└── README.md                        # XGroupOfTech System Overview & Deployment Guide
 ```
 
 ---
 
-## 📷 Camera Module Architecture (கேமரா மாடியூல் விளக்கம்)
+## XGroupOfTech Architecture & Core Modules
 
-The camera architecture is cleanly divided into two dedicated components:
+### 1. Frontend Engineering (`templates/` & `static/`)
+- **HTML5 & Jinja2 Templates:** Modular multi-page responsive views built on a unified `base.html` shell (`index.html`, `currency.html`, `objects.html`, `bills.html`, `emergency.html`).
+- **Custom CSS3 Responsive Layout (`static/css/style.css`):** Full desktop widescreen grid (topbar navigation, spacious viewport + side results layout) paired with touch-friendly mobile dock navigation and high-contrast visual modes.
+- **Vanilla JavaScript ES6+ (`static/js/camera.js`, `static/js/speech.js`):**
+  - **100% Bilingual UI Dictionary (`window.UI_I18N`):** Switching between English (`en`) and Tamil (`ta`) dynamically translates every heading, label, status pill, button, navigation item, toast, and spoken announcement across all pages.
+  - **WebRTC Camera Engine (`camera.js`):** Connects to rear device camera via `navigator.mediaDevices.getUserMedia` with automatic mobile camera fallback and JPEG frame compression.
+  - **Voice Command & Acoustic Control (`speech.js`):** Continuous browser `SpeechRecognition`, wake-word & direct command parsing, barge-in cancellation, and zero-latency cached Edge-TTS audio playback.
 
-1. **Frontend Camera Stream Controller (`static/js/camera.js`):**
-   - Connects to the device camera using the HTML5 `navigator.mediaDevices.getUserMedia` API.
-   - Automatically prioritizes the **rear/environment camera** (`facingMode: { ideal: "environment" }`) for easy banknote pointing.
-   - Provides seamless fallback to native mobile camera file capture on mobile Chrome/Safari.
-   - Captures high-resolution canvas snapshots and encodes frames into base64 JPEG strings for AI transmission.
-
-2. **Backend Camera Frame Processor (`ai_engine/camera_processor.py`):**
-   - `decode_image_base64(base64_str)`: Decodes incoming base64 camera frames into standard OpenCV BGR numpy arrays.
-   - `check_frame_blur(img_bgr)`: Computes Laplacian variance to prevent scanning blurry or low-light images.
-   - `resize_frame_max(img_bgr)`: Automatically normalizes high-resolution smartphone photos (e.g. 4000x3000 down to 1280px) for fast neural inference in under 250 milliseconds.
-   - `enhance_frame_contrast(img_bgr)`: Applies adaptive histogram equalization (CLAHE) for dark environments.
-
----
-
-## 💡 How to Explain Each File (ப்ராஜெக்ட் எக்ஸ்பிளனேஷன் பாயிண்ட்ஸ்)
-
-When explaining this project to professors, evaluators, or in an interview, use these clear points:
-
-- **`app.py`:**
-  - *"This is our main entry point and backend server. It hosts the REST APIs for currency recognition, object detection, bill reading, and Edge-TTS voice generation, served via a high-concurrency production server (Waitress)."*
-- **`ai_engine/currency_detector.py`:**
-  - *"This module performs Indian Banknote recognition and multi-note cash summation. It runs our dedicated YOLOv8 model (`yolov8n_currency_best.onnx`) across orientations (0°, 90° CW, 90° CCW). It detects whether a single note or multiple notes are presented, sums the total amount, and returns natural voice strings in Tamil and English."*
-- **`ai_engine/camera_processor.py`:**
-  - *"This module handles all server-side camera frame processing: decoding base64 payloads from the web client, checking frame blur, and normalizing dimensions."*
-- **`ai_engine/object_detector.py`:**
-  - *"Answers 'What am I holding?'. It uses YOLOv5 to detect everyday items (phones, bottles, keys, cups, books) and announces their spatial position relative to the user."*
-- **`ai_engine/suspicious_screener.py`:**
-  - *"Checks physical banknote authenticity markers: aspect ratio consistency, security thread continuity, and watermark contrast."*
-- **`ai_engine/bill_verifier.py`:**
-  - *"Extracts line-item prices from store receipts using OCR, computes the mathematical sum, and flags any calculation discrepancies or overcharges."*
-- **`static/js/speech.js`:**
-  - *"Our accessible voice assistant engine. It features our **Universal Double-Tap Language Switcher**: double-tapping anywhere on the screen toggles the language between Tamil and English without accidentally clicking any underlying buttons."*
-- **`static/js/camera.js`:**
-  - *"The client-side WebRTC camera module managing video streaming, canvas snapshot capturing, and mobile camera fallbacks."*
+### 2. Backend Modules (`app.py` & `ai_engine/`)
+- **`app.py` (XGroupOfTech Core Server):** Flask REST backend hosted on Waitress WSGI (`threads=6`), exposing endpoints for currency scanning (`/api/detect-currency`), object recognition (`/api/detect-objects`, `/api/vision-stats`, `/api/vision-toggle`), authenticity screening (`/api/screen-suspicious`), bill verification (`/api/verify-bill`), neural TTS/STT (`/api/tts`, `/api/stt`), Emergency SOS SMS (`/api/sos/send`), and live system diagnostics (`/api/system/status`).
+- **`ai_engine/camera_processor.py` (XGroupOfTech Frame Processor):** Decodes Base64 images into OpenCV BGR arrays, verifies sharpness with Laplacian variance, caps frame resolution to `1280px`, and enhances low-light contrast using CLAHE.
+- **`ai_engine/currency_detector.py` & `ai_engine/ensemble_currency.py` (XGroupOfTech Currency Engine):** Runs multi-angle ONNX banknote detection (`0°`, `90°`, `270°`) fused with deep visual note analysis across ₹10, ₹20, ₹50, ₹100, ₹200, and ₹500 denominations, returning exact stack totals and spoken breakdowns.
+- **`ai_engine/object_detector.py` & `ai_engine/xgt_object_vision.py` (XGroupOfTech Vision Engine):** Combines semantic scene analysis with local ONNX spatial bounding boxes to identify everyday items, color cues, and relative left/center/right position.
+- **`ai_engine/suspicious_screener.py` (XGroupOfTech Security Screening Engine):** Evaluates banknote geometric aspect ratio, color saturation, security thread continuity, and watermark contrast to flag authentic or suspicious notes.
+- **`ai_engine/bill_verifier.py` (XGroupOfTech Bill Verification Engine):** Reads merchant names, item prices, tax, and printed grand totals using smart vision + offline RapidOCR fallback to detect billing overcharges or math mismatches.
+- **XGroupOfTech Emergency SOS SMS (`app.py` TextBee Dispatch):** Formats live GPS coordinates (`lat`, `lng`) with direct Google Maps links and dispatches real SMS alerts to saved emergency contacts via TextBee SMS Gateway (or safe mock simulation when unconfigured).
 
 ---
 
-## 💻 How to Run in VS Code (விஎஸ் கோட்-ல எப்படி ரன் பண்றது)
+## How to Run Locally (Windows One-Click or Terminal)
 
-### Step 1: Open the Project in VS Code
-1. Open **Visual Studio Code**.
-2. Click **File** $\rightarrow$ **Open Folder...**
-3. Select this folder: `c:\Users\nithi\Downloads\smart_currency_web`.
+### Option A: One-Click Launcher (`run_local.bat`)
+Double-click **`run_local.bat`**. It automatically checks Python, verifies and installs any missing packages from `requirements.txt`, validates all 4 ONNX models in `models/`, creates `.env` if absent, starts Waitress on port `5000`, and opens `http://127.0.0.1:5000` in your browser.
 
-### Step 2: Open Terminal in VS Code
-- Press `Ctrl + ` ` (Backtick) or click **Terminal** $\rightarrow$ **New Terminal** at the top menu.
-
-### Step 3: Install Required Packages (First time only)
-In the VS Code terminal, run:
+### Option B: Manual Terminal Execution
 ```bash
 pip install -r requirements.txt
-```
-
-### Step 4: Run the Application
-In the VS Code terminal, type:
-```bash
 python app.py
 ```
-You will see:
-```text
-================================================================================
-🚀 AI SMART CURRENCY & ASSISTIVE SYSTEM (PRODUCTION SERVER)
-📡 Local Desktop:   http://127.0.0.1:5000
-📱 Mobile / Wi-Fi:  http://<YOUR_IP>:5000
-================================================================================
-```
 
-### Step 5: Open on Browser & Phone
-- **On Laptop/Desktop:** Open Google Chrome and go to `http://127.0.0.1:5000/currency`.
-- **On Mobile Phone (Same Wi-Fi):** Open Chrome on your phone and enter `http://192.168.1.138:5000/currency`.
+Access URLs:
+- **Desktop Browser:** `http://127.0.0.1:5000`
+- **Mobile on Same Wi-Fi:** `http://<YOUR_LAN_IP>:5000`
 
 ---
 
-## 🌟 Key Highlights for Presentation
+## Key Highlights Built by XGroupOfTech
 
-1. **Multi-Currency Cash Calculator:**
-   - Place multiple notes (e.g., ₹100 and ₹50) in front of the camera $\rightarrow$ It automatically detects both notes, adds them up, and announces: *"மொத்தம் 2 நோட்டுகள்: ஒரு 100 ரூபாய், ஒரு 50 ரூபாய். மொத்த தொகை 150 ரூபாய்."*
-2. **Universal Double-Tap Voice Switcher:**
-   - Double-tap anywhere on the screen $\rightarrow$ switches voice language between **English** and **Tamil** instantly.
-   - Built-in event blocker prevents any underlying buttons or links from accidentally firing.
-3. **100% Offline Capable:**
-   - Runs locally on CPU using ONNX Runtime / OpenCV DNN with low latency (~200ms per frame).
+1. **Multi-Note Cash Calculator:** Detects multiple Indian currency notes together, totals every denomination, and speaks the result clearly in English or Tamil.
+2. **100% Language Parity (English & Tamil):** Every button, card, status indicator, alert, and voice prompt adapts cleanly between English and Tamil.
+3. **PC Widescreen & Mobile Responsive:** Designed with dedicated desktop navigation and wide dual-column scanning layouts alongside mobile touch controls.
+4. **Offline-Resilient Local Fallback:** Ships pre-packaged ONNX vision weights and RapidOCR so currency detection, local object scanning, and receipt checks continue operating locally even without cloud connectivity.

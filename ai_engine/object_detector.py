@@ -240,47 +240,55 @@ def get_privacy_ocr_engine():
     return _PRIVACY_OCR_ENGINE
 
 
-# 1. Load YOLO-World v2
-try:
-    if os.path.exists(YOLO_WORLD_PATH):
-        try:
-            import onnxruntime as ort
-            sess_opts = ort.SessionOptions()
-            sess_opts.intra_op_num_threads = OPTIMAL_THREADS
-            sess_opts.inter_op_num_threads = 1
-            sess_opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-            sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            YOLO_WORLD_ORT_SESSION = ort.InferenceSession(
-                YOLO_WORLD_PATH,
-                sess_opts=sess_opts,
-                providers=['CPUExecutionProvider']
-            )
-            print(f"[ObjectDetector] YOLO-World v2 loaded via ONNX Runtime CPU ({OPTIMAL_THREADS} threads) successfully!")
-        except Exception as ort_err:
-            print(f"[ObjectDetector] ONNX Runtime init fallback to OpenCV DNN: {ort_err}")
-            YOLO_WORLD_CV_NET = cv2.dnn.readNetFromONNX(YOLO_WORLD_PATH)
-            print("[ObjectDetector] YOLO-World v2 loaded via OpenCV DNN successfully!")
-except Exception as e:
-    print(f"[ObjectDetector] Warning loading YOLO-World v2: {e}")
+_LOW_MEMORY_MODE = (
+    os.getenv("LOW_MEMORY_MODE", "").lower() in ("1", "true", "yes")
+    or os.getenv("RENDER", "").lower() == "true"
+)
 
-# 2. Load YOLOv5m (Secondary Fallback)
-try:
-    if os.path.exists(YOLO_PATH):
-        PRIMARY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_PATH)
-        print("[ObjectDetector] YOLOv5m loaded as secondary fallback.")
-    elif os.path.exists(YOLO_SMALL_PATH):
-        PRIMARY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_SMALL_PATH)
-        print("[ObjectDetector] YOLOv5s loaded as secondary fallback.")
-except Exception as e:
-    print(f"[ObjectDetector] Warning loading YOLOv5: {e}")
+# 1. Load YOLO-World v2 (skipped in LOW_MEMORY_MODE to fit 512MB Render Free tier)
+if not _LOW_MEMORY_MODE:
+    try:
+        if os.path.exists(YOLO_WORLD_PATH):
+            try:
+                import onnxruntime as ort
+                sess_opts = ort.SessionOptions()
+                sess_opts.intra_op_num_threads = OPTIMAL_THREADS
+                sess_opts.inter_op_num_threads = 1
+                sess_opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+                sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+                YOLO_WORLD_ORT_SESSION = ort.InferenceSession(
+                    YOLO_WORLD_PATH,
+                    sess_opts=sess_opts,
+                    providers=['CPUExecutionProvider']
+                )
+                print(f"[ObjectDetector] YOLO-World v2 loaded via ONNX Runtime CPU ({OPTIMAL_THREADS} threads) successfully!")
+            except Exception as ort_err:
+                print(f"[ObjectDetector] ONNX Runtime init fallback to OpenCV DNN: {ort_err}")
+                YOLO_WORLD_CV_NET = cv2.dnn.readNetFromONNX(YOLO_WORLD_PATH)
+                print("[ObjectDetector] YOLO-World v2 loaded via OpenCV DNN successfully!")
+    except Exception as e:
+        print(f"[ObjectDetector] Warning loading YOLO-World v2: {e}")
 
-# 3. Load SSD MobileNet v2 (Tertiary Fallback)
-try:
-    if os.path.exists(PB_PATH) and os.path.exists(PBTXT_PATH):
-        SECONDARY_SSD_NET = cv2.dnn.readNetFromTensorflow(PB_PATH, PBTXT_PATH)
-        print("[ObjectDetector] SSD MobileNet v2 loaded as tertiary fallback.")
-except Exception as e:
-    print(f"[ObjectDetector] Warning loading SSD MobileNet: {e}")
+    # 2. Load YOLOv5m (Secondary Fallback)
+    try:
+        if os.path.exists(YOLO_PATH):
+            PRIMARY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_PATH)
+            print("[ObjectDetector] YOLOv5m loaded as secondary fallback.")
+        elif os.path.exists(YOLO_SMALL_PATH):
+            PRIMARY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_SMALL_PATH)
+            print("[ObjectDetector] YOLOv5s loaded as secondary fallback.")
+    except Exception as e:
+        print(f"[ObjectDetector] Warning loading YOLOv5: {e}")
+
+    # 3. Load SSD MobileNet v2 (Tertiary Fallback)
+    try:
+        if os.path.exists(PB_PATH) and os.path.exists(PBTXT_PATH):
+            SECONDARY_SSD_NET = cv2.dnn.readNetFromTensorflow(PB_PATH, PBTXT_PATH)
+            print("[ObjectDetector] SSD MobileNet v2 loaded as tertiary fallback.")
+    except Exception as e:
+        print(f"[ObjectDetector] Warning loading SSD MobileNet: {e}")
+else:
+    print("[ObjectDetector] LOW_MEMORY_MODE active — using Cloud Vision API.")
 
 
 def calculate_spatial_guidance(bbox: List[int], img_w: int, img_h: int) -> Tuple[Dict[str, str], Dict[str, str]]:
@@ -626,8 +634,8 @@ def call_gemini_vision_fallback(img: np.ndarray, lang: str = "en") -> Optional[D
         return None
 
     try:
-        from ai_engine.gemini_object_recognition import get_gemini_recognition_service
-        svc = get_gemini_recognition_service()
+        from ai_engine.xgt_object_vision import get_xgt_vision_service
+        svc = get_xgt_vision_service()
         if not svc.is_configured():
             return None
         res = svc.analyze_scene_and_objects(img, lang=lang)
@@ -1157,8 +1165,8 @@ def hybrid_detect_objects(
     # Check if Gemini should be used
     if use_gemini:
         try:
-            from ai_engine.gemini_object_recognition import get_gemini_recognition_service
-            gemini_svc = get_gemini_recognition_service()
+            from ai_engine.xgt_object_vision import get_xgt_vision_service
+            gemini_svc = get_xgt_vision_service()
             if gemini_svc.is_configured():
                 # Query Gemini Vision
                 gemini_res = gemini_svc.analyze_scene_and_objects(
@@ -1196,23 +1204,23 @@ def hybrid_detect_objects(
 
                         if best_box:
                             g["bbox"] = best_box["bbox"]
-                            g["source"] = f"Hybrid (Gemini Vision + YOLO Coordinates)"
+                            g["source"] = "Hybrid Vision Engine"
                             g["yolo_raw_class"] = best_box["key"]
                             y_raw = best_box["key"]
                             final_labels.append(f"{g_name} [Box: {best_box['bbox']}]")
                             if y_raw.lower() != g_name.lower():
                                 rationales.append(
-                                    f"Semantic override: Gemini identified '{g_name}' while YOLO predicted '{y_raw}'. "
-                                    f"Using Gemini semantic identity with YOLO spatial coordinates."
+                                    f"Semantic override: Vision Engine identified '{g_name}' while Local Detector predicted '{y_raw}'. "
+                                    f"Using semantic identity with local spatial coordinates."
                                 )
                             else:
-                                rationales.append(f"Agreement: Gemini and YOLO both confirmed '{g_name}'.")
+                                rationales.append(f"Agreement: Vision Engine and Local Detector both confirmed '{g_name}'.")
                         else:
                             # Do NOT fabricate bounding box!
                             g["bbox"] = None
-                            g["source"] = f"Google Gemini Vision ({gemini_res.get('model_used', 'gemini-3.5-flash-lite')})"
+                            g["source"] = "Hybrid Vision Engine"
                             final_labels.append(f"{g_name} [No Box]")
-                            rationales.append(f"Gemini identified '{g_name}'. No reliable YOLO candidate box matched.")
+                            rationales.append(f"Vision Engine identified '{g_name}'. No reliable local candidate box matched.")
 
                     # Ensure detected_object and primary_object are updated
                     if gemini_objs:
@@ -1223,9 +1231,9 @@ def hybrid_detect_objects(
                     print(
                         f"\n=======================================================\n"
                         f"[HYBRID FUSION DIAGNOSTIC LOG - Request ID: {req_id}]\n"
-                        f"Image: {w}x{h} | Mode: Hybrid Gemini Vision\n"
-                        f"YOLO Candidates: {yolo_labels}\n"
-                        f"Gemini Objects: {[o.get('name') for o in gemini_objs]}\n"
+                        f"Image: {w}x{h} | Mode: Hybrid Vision\n"
+                        f"Local Candidates: {yolo_labels}\n"
+                        f"Vision Objects: {[o.get('name') for o in gemini_objs]}\n"
                         f"Final Selected: {final_labels}\n"
                         f"Selection Rationale: {'; '.join(rationales)}\n"
                         f"=======================================================\n"
@@ -1234,22 +1242,21 @@ def hybrid_detect_objects(
                     return gemini_res
 
                 elif gemini_res.get("is_unknown"):
-                    print(f"[{req_id}] [HybridDetector] Gemini determined object is Unknown/Uncertain.")
+                    print(f"[{req_id}] [HybridDetector] Vision Engine determined object is Unknown/Uncertain.")
                     return gemini_res
 
                 else:
-                    # Gemini failed (e.g. rate limit, quota, error)
-                    gemini_error = gemini_res.get("error", "Unknown Gemini Error")
-                    print(f"[{req_id}] [HybridDetector] Gemini query did not succeed: {gemini_error}. Falling back safely...")
+                    gemini_error = gemini_res.get("error", "Unknown Vision Error")
+                    print(f"[{req_id}] [HybridDetector] Vision query did not succeed: {gemini_error}. Falling back safely...")
 
         except Exception as e:
-            print(f"[{req_id}] [HybridDetector] Gemini processing error: {e}")
+            print(f"[{req_id}] [HybridDetector] Vision processing error: {e}")
 
-    # Fallback to local YOLO detection (explicitly unconfirmed / fallback)
+    # Fallback to local neural detection (explicitly unconfirmed / fallback)
     local_res = detect_objects_in_frame(enhanced_img, lang=lang, allow_cloud_fallback=False)
-    local_res["engine"] = "Local YOLO Engine (Fallback - Gemini Cloud Offline)"
+    local_res["engine"] = "Local Vision Engine (Fallback)"
     for o in local_res.get("objects", []):
-        o["source"] = "Local YOLO Engine (Fallback - Gemini Offline)"
+        o["source"] = "Local Vision Engine (Fallback)"
         # Mark ambiguous classes as uncertain when in fallback mode
         if o.get("key") in ["remote", "remote control", "cell phone"]:
             o["uncertain"] = True
@@ -1257,7 +1264,7 @@ def hybrid_detect_objects(
     print(
         f"\n=======================================================\n"
         f"[HYBRID FUSION FALLBACK LOG - Request ID: {req_id}]\n"
-        f"Notice: Serving local YOLO fallback because Gemini cloud was offline or disabled.\n"
+        f"Notice: Serving Local Vision Engine fallback because cloud vision was offline or disabled.\n"
         f"Local Objects: {[o.get('label') for o in local_res.get('objects', [])]}\n"
         f"=======================================================\n"
     )

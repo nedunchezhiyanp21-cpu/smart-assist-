@@ -1,8 +1,297 @@
 /**
  * Accessible Multilingual Neural Voice Assistant
  * Primary Voice: High-fidelity Natural English Neural Voice (en-IN / en-US)
- * Supports: Speech synthesis playback, voice navigation commands, instant audio cache.
+ * Supports: Speech synthesis playback, voice navigation commands, instant audio cache,
+ * and full English / Tamil UI localization.
  */
+
+const MIC_ICON_HTML = '<img src="/static/images/mic_icon.png" alt="" class="mic-inline-icon">';
+
+window.UI_I18N = {
+  en: {
+    brand_name: "SMART ASSIST",
+    nav_home: "🏠 Home",
+    nav_currency: "💵 Currency",
+    nav_objects: "🔍 Objects",
+    nav_bills: "🧾 Bills",
+    nav_pay: "💳 Pay",
+    nav_sos: "🚨 SOS",
+    lang_btn: "🌐 English",
+    back_home: "◀ Home",
+    ready_badge: "Ready",
+    camera_inactive: "Camera Inactive",
+    camera_inactive_sub: "Tap anywhere here or use the button below",
+    open_camera: "📸 Open Camera",
+    open_camera_photo: "📸 Open Camera / Take Photo",
+    take_another_photo: "🔄 Take Another Photo",
+    // Home Page
+    home_currency_title: "Currency",
+    home_currency_sub: "Banknote Counter",
+    home_currency_desc: "₹10 - ₹500 Notes",
+    home_objects_title: "Objects",
+    home_objects_sub: "Item Identifier",
+    home_objects_desc: "Find items in front",
+    home_bills_title: "Bill Reader",
+    home_bills_sub: "Receipt Scanner",
+    home_bills_desc: "Receipt & Total",
+    home_sos_title: "Emergency SOS",
+    home_sos_sub: "Instant Alert",
+    home_sos_desc: "Automatic SMS Alert",
+    home_pay_title: "Smart Payment",
+    home_pay_sub: "Voice & QR Transfers",
+    home_pay_desc: "Contacts, QR & Braille PIN",
+    home_pay_voice: "Say \"Open Pay\"",
+    home_pay_open: "Open ▶",
+    dock_voice_title: "Tap to Speak",
+    dock_voice_sub: "Say: \"Open Currency\" • \"Open Objects\" • \"Open Bills\" • \"Open Pay\" • \"SOS\"",
+    // Currency Page
+    currency_page_title: "💵 Currency Recognition",
+    currency_default_status: "Show Banknote",
+    currency_btn_scan: "📸 Scan Currency",
+    currency_btn_capture: "📸 Capture Banknote",
+    currency_scanning: "Scanning Banknote...",
+    // Objects Page
+    objects_page_title: "🔍 Object Recognition",
+    objects_default_status: "Ready to Scan",
+    objects_btn_scan: "🔍 Identify Objects",
+    objects_scanning: "Scanning Objects...",
+    // Bills Page
+    bills_page_title: "🧾 Smart Bill Reader",
+    bills_default_status: "Show Bill / Receipt",
+    bills_btn_scan: "🧾 Read Bill",
+    bills_scanning: "Reading Bill...",
+    // Emergency Page & Global Overlay
+    sos_page_title: "🚨 Emergency SOS",
+    sos_circle_sub: "EMERGENCY",
+    sos_card_title: "🚨 SOS – EMERGENCY",
+    sos_guardian_label: "👤 Emergency Contact:",
+    sos_guardian_val: "Configured Contact",
+    sos_phone_label: "📱 Target Number:",
+    sos_rel_label: "🏷️ Relationship:",
+    sos_rel_val: "Primary Contact",
+    sos_default_desc: "Say \"Send SOS\", \"Emergency\", or \"Help me\" — or tap the red SOS button to send an automatic SMS.",
+    sos_mock_title: "⚠️ TEST / MOCK MODE",
+    sos_mock_sub: "Payload validated. SMS is simulated locally and NOT sent over cellular networks.",
+    sos_gateway_name: "TextBee Android SMS Gateway",
+    sos_waiting: "Waiting for dispatch...",
+    sos_admin_summary: "🛠️ TextBee Gateway Status & Admin Console",
+    sos_admin_gw: "Android Gateway:",
+    sos_admin_mode: "Current Mode:",
+    sos_admin_rec: "Configured Recipient:",
+    sos_admin_btn: "⚡ Send Controlled Live Test SMS",
+    sos_back_btn: "🏠 Back to Home Screen",
+    sos_route_title: "🛡️ Safe Route Monitor",
+    sos_route_sub: "Public Mode alerts guardian if you leave the route. Private Mode lets you travel freely.",
+    sos_mode_public: "Public Mode",
+    sos_mode_public_desc: "Auto-SOS if off route",
+    sos_mode_private: "Private Mode",
+    sos_mode_private_desc: "Free travel · No auto-SOS",
+    global_sos_title: "EMERGENCY SOS!",
+    global_sos_contact_lbl: "EMERGENCY CONTACT:",
+    global_sos_contact_val: "Configured Emergency Contact",
+    global_sos_status: "Capturing live GPS coordinates & dispatching automatic SMS...",
+    global_sos_dismiss: "Dismiss Alert",
+    // Smart Payment Page
+    pay_page_title: "💳 Smart Pay",
+    pay_check_status_btn: "Status",
+    pay_tab_send: "💸 Pay",
+    pay_tab_qr: "📷 Scan QR",
+    pay_tab_more: "⠃ Keypad & History",
+    pay_send_heading: "💸 Send Money",
+    pay_quick_scan_qr: "📷 QR",
+    pay_no_recipient: "Tap a contact or scan QR",
+    pay_enter_amount: "Amount (₹)",
+    pay_method_label: "Method",
+    pay_review_btn: "Pay Now ▶",
+    pay_contacts_heading: "👥 Contacts",
+    pay_qr_heading: "📷 QR Scanner",
+    pay_qr_ready: "Ready",
+    pay_qr_tap_open: "Tap Camera or say \"Scan QR\"",
+    pay_open_cam_btn: "📸 Camera",
+    pay_capture_qr_btn: "🔍 Scan",
+    pay_upload_qr_btn: "🖼️ Upload",
+    pay_sample_qr_btn: "🧪 Sample",
+    pay_confirm_qr_btn: "✓ Select Recipient",
+    pay_braille_heading: "⠃ Braille HID",
+    pay_connect_ble_btn: "🔗 BLE",
+    pay_pin_security_note: "🔒 PIN enters only in official provider app via BLE HID — never stored here.",
+    pay_hw_clear: "⌫ Clear",
+    pay_hw_cancel: "✕ Cancel",
+    pay_hw_confirm: "✓ Confirm",
+    pay_recent_heading: "🧾 Activity",
+    pay_conf_title: "🛡️ Confirm Payment",
+    pay_conf_subtitle: "Verify details before opening protected provider PIN.",
+    pay_conf_recipient: "Recipient",
+    pay_conf_id: "Payment ID",
+    pay_conf_amt: "Amount",
+    pay_conf_method: "Method",
+    pay_conf_summary: "Summary",
+    pay_conf_pin_handoff: "🔐 Enter PIN via Braille keypad inside official provider prompt.",
+    pay_cancel_btn: "✕ Cancel",
+    pay_confirm_auth_btn: "✓ Confirm & Pay",
+    pay_open_upi_app: "📱 Open UPI App",
+    launch_title_default: "Opening...",
+    launch_sub_default: "Smart Assist System"
+  },
+  ta: {
+    brand_name: "ஸ்மார்ட் அசிஸ்ட்",
+    nav_home: "🏠 முகப்பு",
+    nav_currency: "💵 பணம்",
+    nav_objects: "🔍 பொருள்",
+    nav_bills: "🧾 பில்",
+    nav_pay: "💳 பணம் அனுப்பு",
+    nav_sos: "🚨 அவசர உதவி",
+    lang_btn: "🌐 தமிழ்",
+    back_home: "◀ முகப்பு",
+    ready_badge: "தயார்",
+    camera_inactive: "கேமரா செயலில் இல்லை",
+    camera_inactive_sub: "இங்கே தட்டவும் அல்லது கீழே உள்ள பொத்தானை அழுத்தவும்",
+    open_camera: "📸 கேமரா திறக்கவும்",
+    open_camera_photo: "📸 கேமரா திற / படம் எடுக்கவும்",
+    take_another_photo: "🔄 மற்றொரு படம் எடுக்கவும்",
+    // Home Page
+    home_currency_title: "ரூபாய் நோட்டு",
+    home_currency_sub: "பணம் கணக்கிடல்",
+    home_currency_desc: "₹10 - ₹500 நோட்டுகள்",
+    home_objects_title: "பொருள் அறிதல்",
+    home_objects_sub: "பொருள் கண்டறிதல்",
+    home_objects_desc: "முன்னால் உள்ள பொருட்கள்",
+    home_bills_title: "பில் ரீடர்",
+    home_bills_sub: "ரசீது வாசிப்பான்",
+    home_bills_desc: "ரசீது மற்றும் மொத்த தொகை",
+    home_sos_title: "அவசர உதவி",
+    home_sos_sub: "உடனடி எச்சரிக்கை",
+    home_sos_desc: "தானியங்கி அவசர எஸ்எம்எஸ்",
+    home_pay_title: "ஸ்மார்ட் பேமெண்ட்",
+    home_pay_sub: "குரல் & QR கட்டணம்",
+    home_pay_desc: "தொடர்புகள், QR & பிரெய்லி PIN",
+    home_pay_voice: "\"Open Pay\" சொல்லுங்க",
+    home_pay_open: "திற ▶",
+    dock_voice_title: "பேச தட்டவும்",
+    dock_voice_sub: "சொல்லுங்க: \"பணம்\" • \"பொருள்\" • \"பில்\" • \"Open Pay\" • \"அவசர உதவி\"",
+    // Currency Page
+    currency_page_title: "💵 ரூபாய் நோட்டு அறிதல்",
+    currency_default_status: "ரூபாய் நோட்டை காட்டவும்",
+    currency_btn_scan: "📸 பணம் அறிதல்",
+    currency_btn_capture: "📸 நோட்டை படம் பிடிக்கவும்",
+    currency_scanning: "ரூபாய் நோட்டு ஸ்கேன் செய்கிறது...",
+    // Objects Page
+    objects_page_title: "🔍 பொருள் அறிதல்",
+    objects_default_status: "ஸ்கேன் செய்ய தயார்",
+    objects_btn_scan: "🔍 பொருள் கண்டறியவும்",
+    objects_scanning: "பொருள் ஸ்கேன் செய்கிறது...",
+    // Bills Page
+    bills_page_title: "🧾 ஸ்மார்ட் பில் ரீடர்",
+    bills_default_status: "பில் / ரசீதை காட்டவும்",
+    bills_btn_scan: "🧾 பில் படிக்கவும்",
+    bills_scanning: "பில் வாசிக்கப்படுகிறது...",
+    // Emergency Page & Global Overlay
+    sos_page_title: "🚨 அவசர உதவி",
+    sos_circle_sub: "அவசரம்",
+    sos_card_title: "🚨 அவசர உதவி எச்சரிக்கை",
+    sos_guardian_label: "👤 அவசர தொடர்பு:",
+    sos_guardian_val: "அமைக்கப்பட்ட தொடர்பு",
+    sos_phone_label: "📱 இலக்கு எண்:",
+    sos_rel_label: "🏷️ உறவு:",
+    sos_rel_val: "முதன்மை தொடர்பு",
+    sos_default_desc: "\"அவசரம்\", \"காப்பாத்து\" என சொல்லுங்க — அல்லது சிவப்பு பொத்தானை அழுத்தவும்.",
+    sos_mock_title: "⚠️ சோதனை முறை (MOCK MODE)",
+    sos_mock_sub: "தகவல் சரிபார்க்கப்பட்டது. உண்மையான நெட்வொர்க் எஸ்எம்எஸ் அனுப்பப்படவில்லை.",
+    sos_gateway_name: "டெக்ஸ்ட்பீ ஆண்ட்ராய்டு எஸ்எம்எஸ்",
+    sos_waiting: "அனுப்ப காத்திருக்கிறது...",
+    sos_admin_summary: "🛠️ எஸ்எம்எஸ் சாதன நிலை மற்றும் நிர்வாகம்",
+    sos_admin_gw: "ஆண்ட்ராய்டு சாதனம்:",
+    sos_admin_mode: "தற்போதைய நிலை:",
+    sos_admin_rec: "அவசர எண்:",
+    sos_admin_btn: "⚡ நேரடி சோதனை எஸ்எம்எஸ் அனுப்பு",
+    sos_back_btn: "🏠 முகப்பு பக்கத்திற்கு திரும்பு",
+    sos_route_title: "🛡️ பாதுகாப்பான பாதை கண்காணிப்பு",
+    sos_route_sub: "பப்ளிக் நிலையில் பாதை மாறினால் எச்சரிக்கை அனுப்பும். பிரைவேட் நிலையில் எங்கும் செல்லலாம்.",
+    sos_mode_public: "பப்ளிக் மோடு",
+    sos_mode_public_desc: "பாதை மாறினால் SOS",
+    sos_mode_private: "பிரைவேட் மோடு",
+    sos_mode_private_desc: "தடையற்ற பயணம் · SOS இல்லை",
+    global_sos_title: "அவசர உதவி!",
+    global_sos_contact_lbl: "அவசர தொடர்பு:",
+    global_sos_contact_val: "அமைக்கப்பட்ட அவசர எண்",
+    global_sos_status: "இருப்பிடம் பெற்று உடனடி அவசர எஸ்எம்எஸ் அனுப்பப்படுகிறது...",
+    global_sos_dismiss: "எச்சரிக்கையை மூடு",
+    // Smart Payment Page (Tamil)
+    pay_page_title: "💳 ஸ்மார்ட் பே",
+    pay_check_status_btn: "நிலை",
+    pay_tab_send: "💸 அனுப்பு",
+    pay_tab_qr: "📷 QR ஸ்கேன்",
+    pay_tab_more: "⠃ கீபேட் & பட்டியல்",
+    pay_send_heading: "💸 பணம் அனுப்பு",
+    pay_quick_scan_qr: "📷 QR",
+    pay_no_recipient: "தொடர்பைத் தட்டவும் அல்லது QR ஸ்கேன் செய்க",
+    pay_enter_amount: "தொகை (₹)",
+    pay_method_label: "முறை",
+    pay_review_btn: "செலுத்து ▶",
+    pay_contacts_heading: "👥 தொடர்புகள்",
+    pay_qr_heading: "📷 QR ஸ்கேனர்",
+    pay_qr_ready: "தயார்",
+    pay_qr_tap_open: "கேமரா தட்டவும் அல்லது \"Scan QR\" சொல்லுங்க",
+    pay_open_cam_btn: "📸 கேமரா",
+    pay_capture_qr_btn: "🔍 ஸ்கேன்",
+    pay_upload_qr_btn: "🖼️ படம்",
+    pay_sample_qr_btn: "🧪 மாதிரி",
+    pay_confirm_qr_btn: "✓ பெறுநரைத் தேர்வு செய்",
+    pay_braille_heading: "⠃ பிரெய்லி HID",
+    pay_connect_ble_btn: "🔗 BLE",
+    pay_pin_security_note: "🔒 PIN அதிகாரப்பூர்வ செயலியில் மட்டுமே — இங்கு சேமிக்கப்படாது.",
+    pay_hw_clear: "⌫ அழி",
+    pay_hw_cancel: "✕ ரத்து",
+    pay_hw_confirm: "✓ உறுதி",
+    pay_recent_heading: "🧾 பரிவர்த்தனைகள்",
+    pay_conf_title: "🛡️ உறுதிப்படுத்தவும்",
+    pay_conf_subtitle: "விவரங்களைச் சரிபார்க்கவும்.",
+    pay_conf_recipient: "பெறுநர்",
+    pay_conf_id: "கட்டண ஐடி",
+    pay_conf_amt: "தொகை",
+    pay_conf_method: "முறை",
+    pay_conf_summary: "சுருக்கம்",
+    pay_conf_pin_handoff: "🔐 பிரெய்லி கீபேட் மூலம் அதிகாரப்பூர்வ செயலியில் PIN உள்ளிடவும்.",
+    pay_cancel_btn: "✕ ரத்து",
+    pay_confirm_auth_btn: "✓ உறுதி & அனுப்பு",
+    pay_open_upi_app: "📱 UPI செயலியைத் திற",
+    launch_title_default: "திறக்கப்படுகிறது...",
+    launch_sub_default: "ஸ்மார்ட் உதவி அமைப்பு"
+  }
+};
+
+window.t = function(key, forcedLang = null) {
+  const lang = forcedLang || (window.voiceAssistant && window.voiceAssistant.currentLanguage) || localStorage.getItem('app_language') || 'en';
+  const dict = window.UI_I18N[lang] || window.UI_I18N.en;
+  return (key in dict) ? dict[key] : ((window.UI_I18N.en && window.UI_I18N.en[key]) || key);
+};
+
+window.applyPageTranslations = function(forcedLang = null) {
+  const lang = forcedLang || (window.voiceAssistant && window.voiceAssistant.currentLanguage) || localStorage.getItem('app_language') || 'en';
+  const dict = window.UI_I18N[lang] || window.UI_I18N.en;
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  if (document.documentElement) {
+    document.documentElement.lang = (lang === 'ta') ? 'ta' : 'en';
+  }
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key && dict[key] !== undefined) {
+      el.textContent = dict[key];
+    }
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key && dict[key] !== undefined) {
+      el.title = dict[key];
+    }
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-aria');
+    if (key && dict[key] !== undefined) {
+      el.setAttribute('aria-label', dict[key]);
+    }
+  });
+};
 
 class VoiceAssistant {
   constructor() {
@@ -87,6 +376,22 @@ class VoiceAssistant {
       cleanHeard.includes('scan') ||
       cleanHeard.includes('home') ||
       cleanHeard.includes('screen') ||
+      cleanHeard.includes('pay') ||
+      cleanHeard.includes('payment') ||
+      cleanHeard.includes('qr') ||
+      cleanHeard.includes('ramesh') ||
+      cleanHeard.includes('kanna') ||
+      cleanHeard.includes('arun') ||
+      cleanHeard.includes('priya') ||
+      cleanHeard.includes('kumar') ||
+      cleanHeard.includes('divya') ||
+      cleanHeard.includes('suresh') ||
+      cleanHeard.includes('mani') ||
+      cleanHeard.includes('vijay') ||
+      cleanHeard.includes('anitha') ||
+      cleanHeard.includes('confirm payment') ||
+      cleanHeard.includes('cancel payment') ||
+      cleanHeard.includes('payment status') ||
       cleanHeard.includes('எஸ்ஓஎஸ்') ||
       cleanHeard.includes('அவசர') ||
       cleanHeard.includes('பணம்') ||
@@ -195,7 +500,8 @@ class VoiceAssistant {
       this.micStreamActive = true;
       this.micStreamStarting = false;
       this.isListening = true;
-      this.updateStatusBadge("🎙️ <b>Su Zai Zai Always Active</b>");
+      const curLang = this.currentLanguage || 'en';
+      this.updateStatusBadge(curLang === 'ta' ? `${MIC_ICON_HTML} <b>தமிழ்</b>` : `${MIC_ICON_HTML} <b>English</b>`);
       console.log("🎙️ [Continuous Silent Mic]: Started permanently.");
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -243,8 +549,9 @@ class VoiceAssistant {
 
           if (speechFrames >= REQUIRED_SPEECH_FRAMES && !isRecording) {
             isRecording = true;
-            this.updateStatusBadge("⚡ <b>Listening...</b>", true);
-            this.showLiveVoiceFeedback("⚡ Listening...");
+            const listenTxt = (this.currentLanguage === 'ta') ? "⚡ <b>கேட்கிறேன்...</b>" : "⚡ <b>Listening...</b>";
+            this.updateStatusBadge(listenTxt, true);
+            this.showLiveVoiceFeedback(this.currentLanguage === 'ta' ? "⚡ கேட்கிறேன்..." : "⚡ Listening...");
           }
 
           if (isRecording) {
@@ -346,7 +653,7 @@ class VoiceAssistant {
 
   async sendRecordedAudioToSTT(chunks, sampleRate) {
     try {
-      this.showLiveVoiceFeedback("⏳ Recognizing...");
+      this.showLiveVoiceFeedback(this.currentLanguage === 'ta' ? "⏳ உணர்கிறேன்..." : "⏳ Recognizing...");
       const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
       const merged = new Float32Array(totalLen);
       let offset = 0;
@@ -461,13 +768,13 @@ class VoiceAssistant {
 
     if (this.wakeWordArmed) {
       if (badge) {
-        badge.innerHTML = `⚡ <b>Listening (${langLabel})</b>`;
+        badge.innerHTML = (curLang === 'ta') ? `⚡ <b>கேட்கிறேன் (${langLabel})</b>` : `⚡ <b>Listening (${langLabel})</b>`;
         badge.classList.add('wake-active');
       }
       if (indicator) indicator.classList.add('speaking');
     } else if (this.isListening) {
       if (badge) {
-        badge.innerHTML = `🎙️ <b>${langLabel}</b>`;
+        badge.innerHTML = `${MIC_ICON_HTML} <b>${langLabel}</b>`;
         badge.classList.remove('wake-active');
       }
       if (indicator) {
@@ -476,7 +783,7 @@ class VoiceAssistant {
       }
     } else {
       if (badge) {
-        badge.innerHTML = `🎙️ <b>${langLabel}</b>`;
+        badge.innerHTML = `${MIC_ICON_HTML} <b>${langLabel}</b>`;
         badge.classList.remove('wake-active');
       }
       if (indicator) {
@@ -535,7 +842,7 @@ class VoiceAssistant {
       const lower = text.toLowerCase();
       if (lower.includes('தயார்') || lower.includes('ready')) {
         sessionStorage.removeItem('voice_navigated');
-        console.log("[Su Zai Zai] Redundant page ready announcement suppressed.");
+        console.log("[XGroupOfTech Voice] Redundant page ready announcement suppressed.");
         return;
       }
     }
@@ -652,9 +959,9 @@ class VoiceAssistant {
   initSpeechRecognition() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      console.warn("[Su Zai Zai] SpeechRecognition not supported in this browser.");
+      console.warn("[XGroupOfTech Voice] SpeechRecognition not supported in this browser.");
       const badge = document.getElementById('wakeWordStatus');
-      if (badge) badge.innerHTML = "🎙️ <b>Voice Unsupported</b>";
+      if (badge) badge.innerHTML = `${MIC_ICON_HTML} <b>Voice Unsupported</b>`;
       return;
     }
 
@@ -666,7 +973,7 @@ class VoiceAssistant {
     this.recognition.onstart = () => {
       this.isListening = true;
       this.updateStatusBadge();
-      console.log("[Su Zai Zai] Continuous listening stream ACTIVE.");
+      console.log("[XGroupOfTech Voice] Continuous listening stream ACTIVE.");
     };
 
     this.recognition.onresult = (event) => {
@@ -682,10 +989,10 @@ class VoiceAssistant {
       if (event.error === 'no-speech' || event.error === 'aborted') {
         return;
       }
-      console.warn("[Su Zai Zai Speech Error]:", event.error);
+      console.warn("[XGroupOfTech Voice Error]:", event.error);
       if (event.error === 'not-allowed') {
         this.autoRestartListening = false;
-        this.updateStatusBadge("🎙️ <b>Click Mic to Allow</b>");
+        this.updateStatusBadge(`${MIC_ICON_HTML} <b>Click Mic to Allow</b>`);
       }
     };
 
@@ -734,7 +1041,8 @@ class VoiceAssistant {
     this.unlockAudio();
     this.startListening();
     this.armWakeWord(10000);
-    this.showLiveVoiceFeedback("⚡ Listening for command...", true);
+    const curLang = this.currentLanguage || 'en';
+    this.showLiveVoiceFeedback(curLang === 'ta' ? "⚡ கட்டளைக்காக காத்திருக்கிறது..." : "⚡ Listening for command...", true);
   }
 
   // Broadest phonetic matcher for "Hey Zaizai" / "Zaizai" / "Su Zai Zai" (English + Tamil)
@@ -792,6 +1100,27 @@ class VoiceAssistant {
       t.includes('எமர்ஜென்சி') ||
       t.includes('காப்பாத்து') ||
       t.includes('kapaathu')
+    ) return true;
+
+    // 1b. Smart Payment Commands ("to pay ramesh 500 rs", "Pay Ramesh", "Pay 500 Rupees", "Ramesh", "Scan QR", etc.)
+    if (
+      t.includes('open pay') ||
+      t.includes('smart pay') ||
+      t.includes('smart payment') ||
+      t.includes('payment') ||
+      /\bpay\b/.test(t) ||
+      /\brs\b/.test(t) ||
+      t.includes('rupee') ||
+      t.includes('scan qr') ||
+      t.includes('capture qr') ||
+      t.includes('read qr') ||
+      t.includes('open camera') ||
+      t.includes('confirm payment') ||
+      t.includes('cancel payment') ||
+      t.includes('check payment status') ||
+      t.includes('பேமெண்ட்') ||
+      t.includes('கட்டணம்') ||
+      Boolean(this._extractPayIntent && this._extractPayIntent(t).contact)
     ) return true;
 
     // 2. Currency
@@ -901,7 +1230,7 @@ class VoiceAssistant {
 
     // 0. ACOUSTIC ECHO SUPPRESSION: Discard assistant's own voice playback immediately
     if (this.isSelfEcho(text)) {
-      console.log("🛡️ [Su Zai Zai Self-Echo Suppressed]:", text);
+      console.log("🛡️ [XGroupOfTech Voice Self-Echo Suppressed]:", text);
       return;
     }
 
@@ -912,7 +1241,8 @@ class VoiceAssistant {
     }
 
     // Show live transcript to user on screen in their EXACT spoken language!
-    this.showLiveVoiceFeedback("🎙️ " + displayStr);
+    const safeDisplay = displayStr.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    this.showLiveVoiceFeedback(`${MIC_ICON_HTML} ${safeDisplay}`);
 
     const now = Date.now();
     const parsed = this.parseWakeWord(text);
@@ -923,7 +1253,7 @@ class VoiceAssistant {
       this.lastWakeTriggerTime = now;
       this.stopAudio(); // Barge-in
 
-      console.log("⚡ [Su Zai Zai Wake-Word Fired!]:", text);
+      console.log("⚡ [XGroupOfTech Voice Wake-Word Fired!]:", text);
 
       if (parsed.command && parsed.command.length > 2) {
         // User spoke full command in single breath: "Hey Zaizai open sos"
@@ -932,7 +1262,7 @@ class VoiceAssistant {
       } else {
         // User called wake-word: "Hey Zaizai"
         this.armWakeWord(10000);
-        this.showLiveVoiceFeedback("⚡ Su Zai Zai: Listening...", true);
+        this.showLiveVoiceFeedback("⚡ Listening...", true);
         const reply = (this.currentLanguage === 'ta')
           ? "சொல்லுங்க, கேட்கிறேன்."
           : "Yes, I am listening.";
@@ -945,7 +1275,7 @@ class VoiceAssistant {
     if (this.wakeWordArmed) {
       if (isFinal || text.length > 2) {
         this.stopAudio();
-        console.log("[Su Zai Zai Armed Command Received]:", text);
+        console.log("[XGroupOfTech Voice Armed Command Received]:", text);
         this.showLiveVoiceFeedback("🚀 " + displayStr, true);
         this.executeCommand(text);
         this.disarmWakeWord();
@@ -955,7 +1285,12 @@ class VoiceAssistant {
 
     // 3. DIRECT ACTION COMMANDS (Executes even WITHOUT saying "Hey Zaizai"!)
     if (this.isDirectActionCommand(text)) {
-      if (now - this.lastWakeTriggerTime < 800) return;
+      // Hold partial payment phrases until WebSpeech finishes hearing full sentence (e.g. "to pay ramesh 500 rs")
+      const isPaySpeech = /\bpay\b|\bto pay\b|payment|rupee|\brs\b|\bsend\b|பேமெண்ட்/i.test(text) || Boolean(this._extractPayIntent && this._extractPayIntent(text).contact);
+      if (!isFinal && isPaySpeech) {
+        return;
+      }
+      if (now - this.lastWakeTriggerTime < 800 && !(isFinal && isPaySpeech)) return;
       this.lastWakeTriggerTime = now;
       this.stopAudio();
       this.showLiveVoiceFeedback("🚀 " + displayStr, true);
@@ -993,9 +1328,52 @@ class VoiceAssistant {
     }
   }
 
+  _extractPayIntent(raw) {
+    const t = String(raw || '').toLowerCase().trim();
+    const aliasMap = {
+      ramesh: ['ramesh', 'romesh', 'remesh', 'ரமேஷ்', 'ரமேஷ'],
+      kanna: ['kanna', 'kannan', 'kana', 'கண்ணா', 'கண்ணன்'],
+      arun: ['arun', 'aron', 'அருண்'],
+      priya: ['priya', 'preeya', 'பிரியா', 'ப்ரியா'],
+      kumar: ['kumar', 'குமார்'],
+      divya: ['divya', 'dhivya', 'திவ்யா'],
+      suresh: ['suresh', 'சுரேஷ்'],
+      mani: ['mani', 'மணி'],
+      vijay: ['vijay', 'விஜய்'],
+      anitha: ['anitha', 'anita', 'அனிதா']
+    };
+    let contact = null;
+    for (const [canonical, aliases] of Object.entries(aliasMap)) {
+      if (aliases.some((a) => t.includes(a))) {
+        contact = canonical;
+        break;
+      }
+    }
+
+    // Normalize common spoken number words -> digits
+    let norm = t
+      .replace(/\bfive hundred\b/g, '500')
+      .replace(/\btwo hundred\b/g, '200')
+      .replace(/\bone hundred\b/g, '100')
+      .replace(/\bone thousand\b/g, '1000')
+      .replace(/\bthousand\b/g, '1000')
+      .replace(/\bfifty\b/g, '50')
+      .replace(/\btwenty\b/g, '20')
+      .replace(/\bten\b/g, '10');
+
+    const m = norm.match(/(?:to\s+pay|pay|send|amount|rupees|rupee|rs|inr|\u20b9)?\s*(\d+(?:\.\d{1,2})?)\s*(?:rupees|rupee|rs|inr|ரூபாய்)?/i);
+    const hasPayContext = Boolean(
+      contact ||
+      /\bpay\b|\bsend\b|rupee|\brs\b|amount|\u20b9|ரூபாய்/i.test(norm) ||
+      window.location.pathname.startsWith('/pay')
+    );
+    const amount = (m && parseFloat(m[1]) > 0 && hasPayContext) ? m[1] : null;
+    return { contact, amount };
+  }
+
   executeCommand(cmd) {
     const text = cmd.toLowerCase().trim();
-    console.log("⚡ [Su Zai Zai Executing Command]:", text);
+    console.log("⚡ [XGroupOfTech Voice Executing Command]:", text);
     const curLang = this.currentLanguage || 'en';
 
     // --- 0. EXPLICIT LANGUAGE SWITCH COMMANDS ("speak english", "speak tamil", etc.) ---
@@ -1055,6 +1433,45 @@ class VoiceAssistant {
       return;
     }
 
+    // --- 2a. SAFE ROUTE TRACKING & PUBLIC / PRIVATE MODE VOICE COMMANDS ---
+    // Placed before catch-all SOS so "SOS tracking on" / "Public mode" toggles tracking without false panic alert.
+    if (
+      text.includes('public mode') || text.includes('set public') ||
+      text.includes('private mode') || text.includes('set private') ||
+      text.includes('tracking on') || text.includes('start tracking') || text.includes('on tracking') ||
+      text.includes('tracking off') || text.includes('stop tracking') || text.includes('off tracking') ||
+      text.includes('simulate off route') || text.includes('simulate on route')
+    ) {
+      let routeCmd = null;
+      if (text.includes('public mode') || text.includes('set public')) routeCmd = 'public';
+      else if (text.includes('private mode') || text.includes('set private')) routeCmd = 'private';
+      else if (text.includes('tracking on') || text.includes('start tracking') || text.includes('on tracking')) routeCmd = 'tracking_on';
+      else if (text.includes('tracking off') || text.includes('stop tracking') || text.includes('off tracking')) routeCmd = 'tracking_off';
+      else if (text.includes('simulate off route')) routeCmd = 'sim_off_route';
+      else if (text.includes('simulate on route')) routeCmd = 'sim_on_route';
+
+      if (routeCmd && typeof window.emergencyRouteVoice === 'function') {
+        window.emergencyRouteVoice(routeCmd);
+        return;
+      }
+      if (routeCmd) {
+        // Persist desired setting and open /emergency
+        const patch = {};
+        if (routeCmd === 'public') patch.privacy_mode = 'public';
+        if (routeCmd === 'private') patch.privacy_mode = 'private';
+        if (routeCmd === 'tracking_on') patch.tracking_enabled = true;
+        if (routeCmd === 'tracking_off') patch.tracking_enabled = false;
+        fetch('/api/sos/route-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        }).finally(() => {
+          window.openAppWithTransition("/emergency", "🛡️", "Updating Safe Route Mode...", "பாதுகாப்பு நிலை மாற்றப்படுகிறது...");
+        });
+        return;
+      }
+    }
+
     // --- 2. GO TO EMERGENCY SOS PAGE (Only when user explicitly asks to view/open the page) ---
     // Example: "open sos page", "open emergency page", "sos page ku po"
     const isSosPageOpen = (
@@ -1085,6 +1502,128 @@ class VoiceAssistant {
       this.showLiveVoiceFeedback("🚨 Emergency SOS Triggered!", true);
       if (window.triggerGlobalSOS) {
         window.triggerGlobalSOS();
+      }
+      return;
+    }
+
+    // --- 2b. SMART PAYMENT VOICE WORKFLOW ---
+    // Placed BEFORE Currency so "to pay ramesh 500 rs", "Pay Ramesh", "Pay 500 Rupees" never misroute!
+    const payIntent = this._extractPayIntent(text);
+    const matchedPayContact = payIntent.contact;
+    const extractedAmt = payIntent.amount;
+
+    if (text.includes('check payment status') || text.includes('payment status')) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('check_status');
+      } else {
+        this.speak(curLang === 'ta' ? "ஸ்மார்ட் பேமெண்ட் பக்கம் திறக்கப்படுகிறது." : "Opening Smart Payment to check status.");
+        window.openAppWithTransition("/pay", "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (text.includes('cancel payment')) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('cancel_payment');
+      } else {
+        this.speak(curLang === 'ta' ? "செயலில் உள்ள கட்டணம் இல்லை." : "No active payment to cancel.");
+      }
+      return;
+    }
+
+    if (text.includes('confirm payment')) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('confirm_payment');
+      } else {
+        this.speak(curLang === 'ta' ? "ஸ்மார்ட் பேமெண்ட் பக்கம் திறக்கப்படுகிறது." : "Please open Smart Payment first to confirm.");
+      }
+      return;
+    }
+
+    if (text.includes('read qr') || text.includes('qr details')) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('read_qr');
+      } else {
+        window.openAppWithTransition("/pay?qr=1", "💳", "Opening QR Payment...", "QR கட்டணம் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (text.includes('scan qr') || text.includes('capture qr') || (text.includes('open camera') && window.location.pathname.startsWith('/pay'))) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        if (text.includes('capture qr')) {
+          window.smartPaymentVoiceAction('capture_qr');
+        } else {
+          window.smartPaymentVoiceAction('scan_qr');
+        }
+      } else {
+        sessionStorage.setItem('voice_navigated', '1');
+        this.speak(curLang === 'ta' ? "QR ஸ்கேனர் திறக்கப்படுகிறது." : "Opening QR payment scanner.");
+        window.openAppWithTransition("/pay?qr=1", "💳", "Opening QR Scanner...", "QR ஸ்கேனர் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (text.includes('open camera')) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('scan_qr');
+      } else {
+        const camBtn = document.querySelector('.btn-overlay-action') || document.getElementById('captureActionBtn');
+        if (camBtn) camBtn.click();
+        else window.openAppWithTransition("/pay?qr=1", "💳", "Opening Camera...", "கேமரா திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (matchedPayContact && extractedAmt) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('select_and_amount', { name: matchedPayContact, amount: extractedAmt });
+      } else {
+        sessionStorage.setItem('voice_navigated', '1');
+        window.openAppWithTransition(`/pay?contact=${matchedPayContact}&amount=${extractedAmt}`, "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (matchedPayContact && (text.includes('pay') || text.includes('send') || text.includes('select') || text.includes('பே') || window.location.pathname.startsWith('/pay'))) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('select_contact', { name: matchedPayContact });
+      } else {
+        sessionStorage.setItem('voice_navigated', '1');
+        this.speak(curLang === 'ta' ? "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது." : `Opening Smart Payment for ${matchedPayContact}.`);
+        window.openAppWithTransition(`/pay?contact=${matchedPayContact}`, "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (extractedAmt && (text.includes('pay') || text.includes('rupee') || /\brs\b/i.test(text) || text.includes('send') || window.location.pathname.startsWith('/pay'))) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('set_amount', { amount: extractedAmt });
+      } else {
+        sessionStorage.setItem('voice_navigated', '1');
+        this.speak(curLang === 'ta' ? "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது." : `Opening Smart Payment with ${extractedAmt} rupees.`);
+        window.openAppWithTransition(`/pay?amount=${extractedAmt}`, "💳", "Opening Smart Payment...", "ஸ்மார்ட் பேமெண்ட் திறக்கப்படுகிறது...");
+      }
+      return;
+    }
+
+    if (
+      text.includes('open pay') ||
+      text.includes('smart pay') ||
+      text.includes('smart payment') ||
+      text.includes('open payment') ||
+      text === 'pay' ||
+      text === 'payment' ||
+      text.includes('பேமெண்ட்') ||
+      text.includes('பணம் அனுப்பு')
+    ) {
+      sessionStorage.setItem('voice_navigated', '1');
+      const msg = (curLang === 'ta') ? "பேமெண்ட் தளம் திறக்கப்படுகிறது." : "Opening payment site.";
+      this.speak(msg, curLang);
+      if (typeof window.openAppWithTransition === 'function') {
+        window.openAppWithTransition("/pay", "💳", "Opening payment site...", "பேமெண்ட் தளம் திறக்கப்படுகிறது...");
+      } else {
+        setTimeout(() => { window.location.href = "/pay"; }, 350);
       }
       return;
     }
@@ -1154,6 +1693,10 @@ class VoiceAssistant {
       text === 'capture'
     );
     if (isScan) {
+      if (typeof window.smartPaymentVoiceAction === 'function') {
+        window.smartPaymentVoiceAction('capture_qr');
+        return;
+      }
       const captureBtn = document.getElementById('captureActionBtn') || document.querySelector('.btn-primary-capture') || document.querySelector('.btn-capture');
       if (captureBtn) {
         const scanPrompt = (curLang === 'ta') ? "படம் பிடிக்கிறேன்." : "Capturing now.";
@@ -1319,9 +1862,12 @@ class VoiceAssistant {
     localStorage.setItem('app_language', targetLang);
     window.currentAppLang = targetLang;
     this.updateStatusBadge();
+    if (window.applyPageTranslations) {
+      window.applyPageTranslations(targetLang);
+    }
 
     const isTamil = (targetLang === 'ta');
-    const toastMsg = isTamil ? '🗣️ தமிழ் வாய்ஸ் (Tamil)' : '🗣️ English Voice';
+    const toastMsg = isTamil ? '🗣️ தமிழ் மொழி' : '🗣️ English Language';
 
     if (window.showLanguageToast) {
       window.showLanguageToast(toastMsg);
@@ -1333,8 +1879,8 @@ class VoiceAssistant {
 
     // Immediately announce the switch in the chosen voice!
     const prompt = isTamil 
-      ? "குரல் மொழி தமிழாக மாற்றப்பட்டது." 
-      : "Voice language switched to English.";
+      ? "மொழி தமிழாக மாற்றப்பட்டது." 
+      : "Language switched to English.";
 
     this.speak(prompt, targetLang);
 
@@ -1411,9 +1957,13 @@ window.triggerGlobalSOS = async function() {
   if (overlay) overlay.style.display = 'flex';
   const statusEl = document.getElementById('globalSosStatusText');
   const recipientEl = document.getElementById('globalSosRecipientDisplay');
-  if (recipientEl) recipientEl.textContent = "Configured Emergency Contact";
+  if (recipientEl) {
+    recipientEl.textContent = (curLang === 'ta') ? "அமைக்கப்பட்ட அவசர எண்" : "Configured Emergency Contact";
+  }
   if (statusEl) {
-    statusEl.innerHTML = `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">🚨 DISPATCHING EMERGENCY SOS SMS...</span>`;
+    statusEl.innerHTML = (curLang === 'ta')
+      ? `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">🚨 அவசர உதவி எஸ்எம்எஸ் அனுப்பப்படுகிறது...</span>`
+      : `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">🚨 DISPATCHING EMERGENCY SOS SMS...</span>`;
   }
 
   // 2. Fetch Current GPS Location (Non-blocking, 2.5s strict timeout)
@@ -1472,28 +2022,41 @@ window.triggerGlobalSOS = async function() {
       recipientEl.textContent = data.recipient_masked;
     }
 
-    // Update UI immediately with honest gateway state
+    // Update UI immediately with honest gateway state (100% in active language)
     if (statusEl) {
+      const isTa = (curLang === 'ta');
       const mapsLink = data.google_maps_link
-        ? `<br><a href="${data.google_maps_link}" target="_blank" style="color: #2563eb; font-weight: 800;">📍 View Live Location Map</a>`
-        : `<br><span style="font-size: 0.85rem; color: #6b7280;">Location unavailable.</span>`;
+        ? `<br><a href="${data.google_maps_link}" target="_blank" style="color: #2563eb; font-weight: 800;">${isTa ? '📍 நேரடி இருப்பிட வரைபடம்' : '📍 View Live Location Map'}</a>`
+        : `<br><span style="font-size: 0.85rem; color: #6b7280;">${isTa ? 'இருப்பிடம் கிடைக்கவில்லை.' : 'Location unavailable.'}</span>`;
       const batchNote = data.sms_batch_id
-        ? `<br><span style="font-size: 0.80rem; color: #4b5563;">Batch ID: ${data.sms_batch_id}</span>`
+        ? `<br><span style="font-size: 0.80rem; color: #4b5563;">${isTa ? 'குறிப்பு எண்' : 'Batch ID'}: ${data.sms_batch_id}</span>`
         : "";
-      const mockNote = data.is_mock ? " (Test/Mock Mode)" : "";
+      const mockNote = data.is_mock ? (isTa ? " (சோதனை முறை)" : " (Test/Mock Mode)") : "";
 
       if (deliveryState === "SMS_DELIVERED") {
-        statusEl.innerHTML = `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ SMS DELIVERED${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Confirmed delivered via TextBee Android Gateway.</span>${batchNote}${mapsLink}`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ எஸ்எம்எஸ் சென்றடைந்தது${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">அவசர தொடர்புக்கு எஸ்எம்எஸ் வெற்றிகரமாக சென்றடைந்தது.</span>${batchNote}${mapsLink}`
+          : `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ SMS DELIVERED${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Confirmed delivered via TextBee Android Gateway.</span>${batchNote}${mapsLink}`;
       } else if (deliveryState === "SMS_SENT") {
-        statusEl.innerHTML = `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ SMS SENT${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Dispatched by Android phone SIM via TextBee.</span>${batchNote}${mapsLink}`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ எஸ்எம்எஸ் அனுப்பப்பட்டது${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">ஆண்ட்ராய்டு சிம் வழியாக எஸ்எம்எஸ் அனுப்பப்பட்டது.</span>${batchNote}${mapsLink}`
+          : `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ SMS SENT${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Dispatched by Android phone SIM via TextBee.</span>${batchNote}${mapsLink}`;
       } else if (deliveryState === "API_ACCEPTED" && overallSuccess) {
-        statusEl.innerHTML = `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ ALERT ACCEPTED BY GATEWAY${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Queued in TextBee for Android SIM dispatch.</span>${batchNote}${mapsLink}`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ எச்சரிக்கை ஏற்கப்பட்டது${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">அவசர எஸ்எம்எஸ் அனுப்ப வரிசையில் சேர்க்கப்பட்டது.</span>${batchNote}${mapsLink}`
+          : `<span style="color: #15803d; font-size: 1.15rem; font-weight: 900;">✅ ALERT ACCEPTED BY GATEWAY${mockNote}</span><br><span style="font-size: 0.92rem; color: #374151;">Queued in TextBee for Android SIM dispatch.</span>${batchNote}${mapsLink}`;
       } else if (deliveryState === "GATEWAY_OFFLINE") {
-        statusEl.innerHTML = `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⚠️ ANDROID GATEWAY OFFLINE</span><br><span style="font-size: 0.92rem; color: #92400e;">${data.error || 'Android SMS gateway is offline. Delivery cannot be confirmed.'}</span>${batchNote}`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⚠️ எஸ்எம்எஸ் சாதனம் ஆஃப்லைன்</span><br><span style="font-size: 0.92rem; color: #92400e;">ஆண்ட்ராய்டு எஸ்எம்எஸ் சாதனம் ஆஃப்லைனில் உள்ளது. உறுதிப்படுத்த முடியவில்லை.</span>${batchNote}`
+          : `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⚠️ ANDROID GATEWAY OFFLINE</span><br><span style="font-size: 0.92rem; color: #92400e;">${data.error || 'Android SMS gateway is offline. Delivery cannot be confirmed.'}</span>${batchNote}`;
       } else if (response.status === 429 || deliveryState === "COOLDOWN_ACTIVE") {
-        statusEl.innerHTML = `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⏳ COOLDOWN ACTIVE</span><br><span style="font-size: 0.92rem; color: #374151;">${data.error || 'Please wait before triggering SOS again.'}</span>`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⏳ காத்திருப்பு நேரம்</span><br><span style="font-size: 0.92rem; color: #374151;">சற்று காத்திருந்து மீண்டும் முயற்சிக்கவும்.</span>`
+          : `<span style="color: #d97706; font-size: 1.15rem; font-weight: 900;">⏳ COOLDOWN ACTIVE</span><br><span style="font-size: 0.92rem; color: #374151;">${data.error || 'Please wait before triggering SOS again.'}</span>`;
       } else {
-        statusEl.innerHTML = `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">⚠️ DISPATCH FAILED</span><br><span style="font-size: 0.92rem; color: #dc2626;">${data.error || 'Your emergency alert could not be sent.'}</span>`;
+        statusEl.innerHTML = isTa
+          ? `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">⚠️ அனுப்ப முடியவில்லை</span><br><span style="font-size: 0.92rem; color: #dc2626;">உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</span>`
+          : `<span style="color: #dc2626; font-size: 1.15rem; font-weight: 900;">⚠️ DISPATCH FAILED</span><br><span style="font-size: 0.92rem; color: #dc2626;">${data.error || 'Your emergency alert could not be sent.'}</span>`;
       }
     }
 
@@ -1567,8 +2130,16 @@ window.dismissGlobalSOS = function() {
   let tapResetTimer = null;
   let suppressClickUntil = 0;
 
-  // Capture-phase blocker: prevents underlying buttons from accidental firing during 5-click/multi-tap
+  function isInteractiveTarget(target) {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(
+      target.closest('button, a, input, select, textarea, label, summary, details, [role="button"], .leaflet-container, .map-click-overlay, .route-preview-card')
+    );
+  }
+
+  // Capture-phase blocker: NEVER block clicks on interactive controls, forms, or maps
   window.addEventListener('click', (e) => {
+    if (isInteractiveTarget(e.target)) return;
     if (Date.now() < suppressClickUntil) {
       e.preventDefault();
       e.stopPropagation();
@@ -1578,6 +2149,7 @@ window.dismissGlobalSOS = function() {
   }, true);
 
   window.addEventListener('pointerup', (e) => {
+    if (isInteractiveTarget(e.target)) return;
     if (Date.now() < suppressClickUntil) {
       e.preventDefault();
       e.stopPropagation();
@@ -1587,6 +2159,14 @@ window.dismissGlobalSOS = function() {
   }, true);
 
   function registerInteraction(event, isTouch = false) {
+    // Allow immediate unblocked touch/click on all buttons, inputs, links, and maps
+    if (isInteractiveTarget(event.target)) {
+      if (window.voiceAssistant && !window.voiceAssistant.isListening) {
+        window.voiceAssistant.rebootRecognition();
+      }
+      return;
+    }
+
     const now = Date.now();
     const timeSinceLast = now - lastTapTime;
 
@@ -1598,12 +2178,9 @@ window.dismissGlobalSOS = function() {
     }
     lastTapTime = now;
 
-    // Suppress clicks on underlying buttons whenever multiple taps/clicks are occurring
+    // Suppress accidental double-tap only on empty non-interactive background
     if (tapCount >= 2) {
-      suppressClickUntil = now + 500;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      suppressClickUntil = now + 350;
     }
 
     clearTimeout(tapResetTimer);
@@ -1616,7 +2193,7 @@ window.dismissGlobalSOS = function() {
       window.voiceAssistant.rebootRecognition();
     }
 
-    // Case 2: 2 TAPS (Touch screen) -> Voice Language Toggle
+    // Case 2: 2 TAPS (Touch screen on empty area) -> Voice Language Toggle
     if (isTouch && tapCount === 2) {
       clearTimeout(doubleTapTimer);
       doubleTapTimer = setTimeout(() => {
@@ -1630,10 +2207,10 @@ window.dismissGlobalSOS = function() {
     }
   }
 
-  // Touch screen listener (5 taps on mobile)
+  // Touch screen listener (passive so scrolling & native mobile taps never freeze)
   window.addEventListener('touchend', (e) => {
     registerInteraction(e, true);
-  }, { passive: false, capture: true });
+  }, { passive: true, capture: true });
 
   // Mouse click listener (5 clicks on laptop/desktop)
   window.addEventListener('mousedown', (e) => {
@@ -1644,11 +2221,15 @@ window.dismissGlobalSOS = function() {
 })();
 
 // =========================================================================
-// AUTO-START "SU ZAI ZAI" ALWAYS-ON LISTENING AS SOON AS SITE OPENS
+// AUTO-START ALWAYS-ON VOICE LISTENING AS SOON AS SITE OPENS
 // =========================================================================
 (function initAutoVoiceListener() {
   function startSuZaiZai() {
+    if (window.applyPageTranslations) {
+      window.applyPageTranslations();
+    }
     if (window.voiceAssistant) {
+      window.voiceAssistant.updateStatusBadge();
       window.voiceAssistant.unlockAudio();
       window.voiceAssistant.startListening();
     }

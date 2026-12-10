@@ -1,0 +1,556 @@
+{% extends "base.html" %}
+
+{% block title %}Set Safe Route – Full Map{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+<div class="full-map-page">
+
+  <!-- Top Navigation Header -->
+  <div class="map-top-bar">
+    <a href="/emergency" class="map-nav-btn back-sos">◀ Back</a>
+    <div class="map-page-title">🗺️ Set Safe Route</div>
+    <button type="button" id="topSaveBtn" class="map-nav-btn quick-save" onclick="saveAndReturn()">💾 Save</button>
+  </div>
+
+  <!-- Route Name & Safe Zone Row -->
+  <div class="route-info-bar">
+    <div class="input-col name-col">
+      <label for="routeNameInput" class="mini-lbl">Route Name</label>
+      <input type="text" id="routeNameInput" class="map-input" value="School to Home" maxlength="50" placeholder="e.g. School to Home" />
+    </div>
+    <div class="input-col zone-col">
+      <label for="bufferMetersSelect" class="mini-lbl">Safe Zone</label>
+      <select id="bufferMetersSelect" class="map-input" onchange="onRadiusChange()">
+        <option value="50">50 m</option>
+        <option value="100" selected>100 m</option>
+        <option value="200">200 m</option>
+        <option value="500">500 m</option>
+        <option value="1000">1 km</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Search Real Location Bar -->
+  <div class="search-row">
+    <input type="text" id="placeSearchInput" class="map-input search-input" placeholder="Search place (School, Home, Area)..." onkeydown="if(event.key==='Enter'){searchMapPlace();}" />
+    <button type="button" class="search-btn" onclick="searchMapPlace()">🔍 Find</button>
+    <button type="button" class="gps-add-btn" onclick="addCurrentGpsPoint()">📍 Add GPS</button>
+  </div>
+
+  <!-- Search Results Dropdown -->
+  <div id="placeResultsBox" class="place-results-box" style="display: none;"></div>
+
+  <!-- FULL SCREEN INTERACTIVE REAL MAP -->
+  <div class="full-map-shell">
+    <div id="fullRouteMap" class="full-map-canvas" aria-label="Full Interactive Route Map"></div>
+    <button type="button" class="map-center-btn" onclick="centerMapOnUser(event)">🎯 My Location</button>
+    <div class="map-status-chip" id="mapStatusChip">Tap map to add points (0)</div>
+  </div>
+
+  <!-- Fixed Bottom Toolbar: Undo, Clear, Save -->
+  <div class="map-bottom-toolbar">
+    <button type="button" class="tool-btn undo-btn" onclick="undoLastWaypoint()">↩️ Undo</button>
+    <button type="button" class="tool-btn clear-btn" onclick="clearWaypoints()">🗑️ Clear</button>
+    <button type="button" id="bottomSaveBtn" class="tool-btn save-btn" onclick="saveAndReturn()">💾 Save Route</button>
+  </div>
+
+</div>
+
+<style>
+  .full-map-page {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .map-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .map-nav-btn {
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .map-nav-btn.quick-save {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .map-page-title {
+    font-size: 1.04rem;
+    font-weight: 900;
+    color: #0f172a;
+    text-align: center;
+  }
+
+  .route-info-bar {
+    display: grid;
+    grid-template-columns: 1fr 102px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .input-col { display: flex; flex-direction: column; gap: 3px; }
+  .mini-lbl {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    padding-left: 2px;
+  }
+  .map-input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .search-input { flex: 1; min-width: 0; }
+  .search-btn, .gps-add-btn {
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gps-add-btn { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+  .place-results-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 6px;
+    max-height: 130px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .place-result-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .full-map-shell {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 240px;
+    width: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid #cbd5e1;
+    background: #e2e8f0;
+    isolation: isolate;
+    z-index: 1;
+  }
+  .full-map-canvas { width: 100%; height: 100%; }
+
+  .map-center-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 450;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 8px 13px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+  }
+  .map-status-chip {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    z-index: 450;
+    background: rgba(15, 23, 42, 0.88);
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .map-bottom-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.6fr;
+    gap: 8px;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+  }
+  .tool-btn {
+    min-height: 46px;
+    border-radius: 13px;
+    border: 1.5px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .undo-btn { background: #ffffff; color: #0f172a; }
+  .clear-btn { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .save-btn {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    border-color: #10b981;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  let routeState = {
+    privacy_mode: 'public',
+    tracking_enabled: false,
+    route_name: 'School to Home',
+    buffer_meters: 100,
+    waypoints: [],
+    road_points: []
+  };
+  let mapInstance = null;
+  let mapLayers = [];
+  let mapPolyline = null;
+  let mapUserMarker = null;
+  let mapUserAccuracyCircle = null;
+  let lastGps = null;
+  let gpsWatchId = null;
+  let centeredOnUserOnce = false;
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    await loadConfig();
+    initFullMap();
+    detectUserGps();
+  });
+
+  async function loadConfig() {
+    try {
+      const res = await fetch('/api/sos/route-config');
+      const data = await res.json();
+      if (data.success && data.config) routeState = Object.assign(routeState, data.config);
+    } catch (e) {}
+
+    const nameEl = document.getElementById('routeNameInput');
+    const bufEl = document.getElementById('bufferMetersSelect');
+    if (nameEl && routeState.route_name) nameEl.value = routeState.route_name;
+    if (bufEl && routeState.buffer_meters) bufEl.value = String(routeState.buffer_meters);
+    updateCountChip();
+  }
+
+  function updateCountChip(extra = '') {
+    const el = document.getElementById('mapStatusChip');
+    if (!el) return;
+    const cnt = (routeState.waypoints || []).length;
+    el.textContent = extra || `${cnt} pts`;
+  }
+
+  function isDefaultChennaiDemo(wps) {
+    if (!wps || wps.length !== 3) return false;
+    return Math.abs(wps[0].lat - 13.0827) < 0.0005 && Math.abs(wps[0].lng - 80.2707) < 0.0005;
+  }
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function initFullMap() {
+    const el = document.getElementById('fullRouteMap');
+    if (!el || typeof L === 'undefined') return;
+    const first = (routeState.waypoints && routeState.waypoints[0]) || { lat: 13.0827, lng: 80.2707 };
+    mapInstance = L.map('fullRouteMap', { zoomControl: true }).setView([first.lat, first.lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' }).addTo(mapInstance);
+
+    mapInstance.on('click', async (e) => {
+      const idx = (routeState.waypoints || []).length + 1;
+      routeState.waypoints.push({
+        lat: Number(e.latlng.lat.toFixed(6)),
+        lng: Number(e.latlng.lng.toFixed(6)),
+        label: idx === 1 ? 'Start' : `Point ${idx}`
+      });
+      redrawMap();
+      updateCountChip(`Points: ${routeState.waypoints.length} (Snapping road...)`);
+      await snapRoad();
+      redrawMap();
+      updateCountChip();
+    });
+
+    redrawMap();
+    setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 300);
+  }
+
+  function redrawMap() {
+    if (!mapInstance || typeof L === 'undefined') return;
+    mapLayers.forEach((l) => mapInstance.removeLayer(l));
+    mapLayers = [];
+    if (mapPolyline) { mapInstance.removeLayer(mapPolyline); mapPolyline = null; }
+
+    const wps = routeState.waypoints || [];
+    const buf = Number(routeState.buffer_meters) || 100;
+
+    wps.forEach((wp, idx) => {
+      const pt = [wp.lat, wp.lng];
+      const isStart = idx === 0, isEnd = idx === wps.length - 1 && wps.length > 1;
+      const pinColor = isStart ? '#059669' : (isEnd ? '#ea580c' : '#10b981');
+      const marker = L.circleMarker(pt, {
+        radius: 9, color: '#ffffff', weight: 2.5, fillColor: pinColor, fillOpacity: 1
+      }).bindPopup(`<b>${idx + 1}. ${wp.label || 'Point'}</b><br><a href="#" onclick="removePoint(${idx});return false;" style="color:#dc2626;font-weight:800;">Remove</a>`).addTo(mapInstance);
+
+      const zone = L.circle(pt, {
+        radius: buf, color: '#10b981', weight: 1, dashArray: '4 4', fillColor: '#10b981', fillOpacity: 0.12
+      }).addTo(mapInstance);
+      mapLayers.push(marker, zone);
+    });
+
+    const activePath = (routeState.road_points && routeState.road_points.length >= 2) ? routeState.road_points : wps;
+    if (activePath.length >= 2) {
+      mapPolyline = L.polyline(activePath.map((p) => [p.lat, p.lng]), { color: '#059669', weight: 5, opacity: 0.92 }).addTo(mapInstance);
+    }
+    updateCountChip();
+  }
+
+  async function removePoint(idx) {
+    if (idx >= 0 && idx < routeState.waypoints.length) {
+      routeState.waypoints.splice(idx, 1);
+      if (mapInstance) mapInstance.closePopup();
+      await snapRoad();
+      redrawMap();
+    }
+  }
+
+  async function snapRoad() {
+    if (!routeState.waypoints || routeState.waypoints.length < 2) {
+      routeState.road_points = [];
+      return;
+    }
+    try {
+      const res = await fetch('/api/sos/road-route', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ waypoints: routeState.waypoints })
+      });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.road_points) && data.road_points.length >= 2) {
+        routeState.road_points = data.road_points;
+      }
+    } catch (e) {
+      routeState.road_points = [];
+    }
+  }
+
+  function detectUserGps() {
+    if (!navigator.geolocation) return;
+
+    const onPos = (pos) => {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy || 15);
+      lastGps = { lat, lng, accuracy: acc };
+      if (mapInstance) {
+        if (mapUserMarker) mapInstance.removeLayer(mapUserMarker);
+        if (mapUserAccuracyCircle) mapInstance.removeLayer(mapUserAccuracyCircle);
+        if (acc > 0 && acc < 1500) {
+          mapUserAccuracyCircle = L.circle([lat, lng], {
+            radius: acc, color: '#2563eb', weight: 1, fillColor: '#2563eb', fillOpacity: 0.14
+          }).addTo(mapInstance);
+        }
+        mapUserMarker = L.circleMarker([lat, lng], {
+          radius: 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+        }).bindTooltip(`You (±${acc}m)`).addTo(mapInstance);
+
+        if (!centeredOnUserOnce) {
+          centeredOnUserOnce = true;
+          mapInstance.setView([lat, lng], 16, { animate: true });
+        }
+      }
+    };
+
+    // Stage 1: Instant mobile cell/Wi-Fi lock (<1s), then Stage 2: Exact satellite GPS
+    navigator.geolocation.getCurrentPosition(onPos, () => {}, {
+      enableHighAccuracy: false, maximumAge: 30000, timeout: 6000
+    });
+    if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = navigator.geolocation.watchPosition(onPos, () => {}, {
+      enableHighAccuracy: true, maximumAge: 2000, timeout: 25000
+    });
+  }
+
+  function centerMapOnUser(ev) {
+    if (ev) ev.stopPropagation();
+    centeredOnUserOnce = true;
+    if (lastGps && mapInstance) {
+      mapInstance.setView([lastGps.lat, lastGps.lng], 16, { animate: true });
+    } else {
+      centeredOnUserOnce = false;
+      detectUserGps();
+    }
+  }
+
+  async function addCurrentGpsPoint() {
+    const pushPoint = async (lat, lng) => {
+      const fLat = Number(lat.toFixed(6));
+      const fLng = Number(lng.toFixed(6));
+      lastGps = { lat: fLat, lng: fLng };
+      if (isDefaultChennaiDemo(routeState.waypoints) && haversineMeters(fLat, fLng, 13.0827, 80.2707) > 3000) {
+        routeState.waypoints = [];
+        routeState.road_points = [];
+      }
+      const idx = routeState.waypoints.length + 1;
+      routeState.waypoints.push({ lat: fLat, lng: fLng, label: idx === 1 ? 'Start (GPS)' : `GPS ${idx}` });
+      await snapRoad();
+      redrawMap();
+      if (mapInstance) mapInstance.setView([fLat, fLng], 16);
+    };
+
+    if (lastGps) {
+      await pushPoint(lastGps.lat, lastGps.lng);
+      return;
+    }
+    if (!navigator.geolocation) { alert("GPS unavailable."); return; }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => { await pushPoint(pos.coords.latitude, pos.coords.longitude); },
+      () => alert("Allow location access in browser."),
+      { enableHighAccuracy: false, maximumAge: 30000, timeout: 6000 }
+    );
+  }
+
+  async function searchMapPlace() {
+    const input = document.getElementById('placeSearchInput');
+    const box = document.getElementById('placeResultsBox');
+    const q = (input ? input.value : '').trim();
+    if (q.length < 2) return;
+    box.style.display = 'flex';
+    box.innerHTML = '<div style="font-size:0.78rem;color:#64748b;">Searching...</div>';
+    try {
+      const res = await fetch(`/api/sos/search-place?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const places = data.places || [];
+      if (places.length === 0) {
+        box.innerHTML = '<div style="font-size:0.78rem;color:#b91c1c;">No places found.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      places.forEach((p) => {
+        const item = document.createElement('div');
+        item.className = 'place-result-item';
+        item.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📍 ${p.name}</span><span style="color:#059669;flex-shrink:0;">+ Add</span>`;
+        item.onclick = async () => {
+          routeState.waypoints.push({ lat: p.lat, lng: p.lng, label: p.short_name || 'Stop' });
+          await snapRoad();
+          redrawMap();
+          if (mapInstance) mapInstance.setView([p.lat, p.lng], 15);
+          box.style.display = 'none';
+        };
+        box.appendChild(item);
+      });
+    } catch (e) {
+      box.innerHTML = '<div style="font-size:0.78rem;color:#b91c1c;">Search unavailable.</div>';
+    }
+  }
+
+  function onRadiusChange() {
+    const sel = document.getElementById('bufferMetersSelect');
+    if (sel) {
+      routeState.buffer_meters = parseInt(sel.value, 10) || 100;
+      redrawMap();
+    }
+  }
+
+  async function undoLastWaypoint() {
+    if (!routeState.waypoints || routeState.waypoints.length === 0) return;
+    routeState.waypoints.pop();
+    await snapRoad();
+    redrawMap();
+  }
+
+  function clearWaypoints() {
+    routeState.waypoints = [];
+    routeState.road_points = [];
+    redrawMap();
+  }
+
+  async function saveAndReturn() {
+    const nameEl = document.getElementById('routeNameInput');
+    const bufEl = document.getElementById('bufferMetersSelect');
+    const btn = document.getElementById('bottomSaveBtn');
+    const topBtn = document.getElementById('topSaveBtn');
+
+    if (nameEl && nameEl.value.trim()) routeState.route_name = nameEl.value.trim();
+    if (bufEl) routeState.buffer_meters = parseInt(bufEl.value, 10) || 100;
+    if (btn) btn.textContent = 'Saving...';
+    if (topBtn) topBtn.textContent = '...';
+
+    try {
+      await fetch('/api/sos/route-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(routeState)
+      });
+      if (window.voiceAssistant) {
+        window.voiceAssistant.speak(`Route ${routeState.route_name} saved.`);
+      }
+    } catch (e) {}
+
+    window.location.href = '/emergency';
+  }
+</script>
+{% endblock %}

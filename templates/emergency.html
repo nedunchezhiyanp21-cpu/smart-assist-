@@ -1,116 +1,92 @@
 {% extends "base.html" %}
 
-{% block title %}Emergency SOS – TextBee Automated SMS{% endblock %}
+{% block title %}Emergency SOS{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
 <div class="page-flex-layout">
 
-  <!-- Compact Top Bar -->
+  <!-- Top Bar -->
   <div class="sub-header-bar">
-    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
-    <div class="sub-title" style="color: #dc2626;">🚨 Emergency SOS</div>
-    <button class="btn-replay" onclick="triggerSOS()" title="Trigger Emergency SOS" aria-label="Trigger SOS">🔔</button>
+    <a href="/" class="btn-back" data-i18n="back_home" aria-label="Back to Home">◀ Home</a>
+    <div class="sub-title" data-i18n="sos_page_title" style="color: #dc2626;">🚨 SOS</div>
+    <button type="button" class="btn-replay" onclick="triggerSOS()" title="Send SOS" aria-label="Trigger SOS">🔔</button>
   </div>
 
-  <!-- Giant SOS Touch Button Center Area -->
-  <div class="sos-center-area">
-    <button id="mainSosBtn" class="giant-sos-circle state-ready" onclick="triggerSOS()" aria-label="Trigger Emergency SOS">
-      <div class="sos-icon" id="sosBtnIcon">🚨</div>
-      <div class="sos-label" id="sosBtnLabel">SOS</div>
-      <div class="sos-sub" id="sosBtnSub">EMERGENCY</div>
-    </button>
+  <!-- SOS Button -->
+  <div class="sos-left-column">
+    <div class="sos-center-area">
+      <button type="button" id="mainSosBtn" class="giant-sos-circle state-ready" onclick="triggerSOS()" aria-label="Trigger Emergency SOS">
+        <div class="sos-icon" id="sosBtnIcon">🚨</div>
+        <div class="sos-label" id="sosBtnLabel">SOS</div>
+        <div class="sos-sub" id="sosBtnSub">HELP</div>
+      </button>
+    </div>
   </div>
 
-  <!-- Real-Time SOS Dispatch Status Card -->
-  <div class="result-readout-card" id="sosLogCard" style="border-color: rgba(239, 68, 68, 0.4);" aria-live="assertive">
-    <div class="readout-top-row">
-      <div class="readout-denom" id="sosTitle" style="color: #dc2626; font-size: 1.25rem;">🚨 SOS – EMERGENCY</div>
-      <span class="confidence-pill" id="sosBadge" style="background: rgba(239, 68, 68, 0.15); color: #dc2626; border-color: rgba(239, 68, 68, 0.3);">Ready</span>
+  <!-- Public / Private + Tracking ON/OFF + Clean Map Preview -->
+  <div class="route-monitor-card" id="routeMonitorCard">
+
+    <div class="route-header-row">
+      <span class="route-card-title">🛡️ Route</span>
+      <button type="button" id="trackingToggleBtn" class="btn-tracking-toggle state-off" onclick="toggleTracking()" aria-pressed="false">
+        <span class="track-dot"></span>
+        <span id="trackingToggleText">OFF</span>
+      </button>
     </div>
 
-    <!-- Concerned Person / Guardian Details Section (populated from backend) -->
-    <div class="guardian-details-card" id="guardianDetailsCard">
-      <div class="guardian-row">
-        <span class="guardian-label">👤 Emergency Contact:</span>
-        <strong class="guardian-val" id="guardianNameVal">Configured Contact</strong>
-      </div>
-      <div class="guardian-row">
-        <span class="guardian-label">📱 Target Number:</span>
-        <strong class="guardian-val" id="guardianPhoneVal" style="color: #dc2626; font-size: 1.05rem;">Loading...</strong>
-      </div>
-      <div class="guardian-row">
-        <span class="guardian-label">🏷️ Relationship:</span>
-        <strong class="guardian-val" id="guardianRelVal">Primary Contact</strong>
-      </div>
-    </div>
-    
-    <div class="readout-speech" id="sosSpeechText" style="color: #1f1235; font-size: 0.95rem;">
-      Say "Send SOS", "Emergency", or "Help me" — or tap the red SOS button to send an automatic SMS via TextBee.
-    </div>
-
-    <!-- Mock Mode Simulation Alert Banner -->
-    <div id="mockModeBanner" class="mock-alert-banner" style="display: none;">
-      <div class="mock-banner-title">⚠️ TEST / MOCK MODE</div>
-      <div class="mock-banner-sub">Payload validated. SMS is simulated locally and NOT sent over cellular networks.</div>
-    </div>
-
-    <!-- TextBee Gateway Delivery Status Card -->
-    <div class="channel-card" id="smsCard" style="display: none;">
-      <div class="channel-header">
-        <span class="channel-icon">📱</span>
-        <span class="channel-name">TextBee Android SMS Gateway</span>
-        <span class="channel-pill" id="smsPill">Ready</span>
-      </div>
-      <div class="channel-detail" id="smsDetail">Waiting for dispatch...</div>
-    </div>
-
-    <!-- Location Status Line -->
-    <div id="locationStatusLine" class="location-status-line" style="display: none;">
-      <span id="locationStatusText">📍 Location: Acquiring GPS...</span>
-    </div>
-
-    <!-- Admin Gateway Status & Controlled Live Test Box -->
-    <details class="admin-test-details" id="adminTestSection">
-      <summary class="admin-test-summary">🛠️ TextBee Gateway Status &amp; Admin Console</summary>
-      <div class="admin-test-content">
-        <div class="admin-status-row">
-          <span>Android Gateway:</span>
-          <strong id="adminGatewayText" style="color: #059669;">Checking status...</strong>
+    <!-- Public vs Private -->
+    <div class="privacy-mode-switch" role="group" aria-label="Mode">
+      <button type="button" id="btnModePublic" class="mode-pill-btn active-public" onclick="setPrivacyMode('public')">
+        <span>🌐</span>
+        <div class="mode-text-wrap">
+          <strong>Public</strong>
+          <small>Route SOS</small>
         </div>
-        <div class="admin-status-row">
-          <span>Current Mode:</span>
-          <strong id="adminModeText" style="color: #d97706;">Checking...</strong>
+      </button>
+      <button type="button" id="btnModePrivate" class="mode-pill-btn" onclick="setPrivacyMode('private')">
+        <span>🔒</span>
+        <div class="mode-text-wrap">
+          <strong>Private</strong>
+          <small>No SOS</small>
         </div>
-        <div class="admin-status-row">
-          <span>Configured Recipient:</span>
-          <strong id="adminRecipientText" style="color: #dc2626;">Backend Env</strong>
+      </button>
+    </div>
+
+    <!-- Live Status & Real GPS Accuracy -->
+    <div id="routeTelemetryBanner" class="route-telemetry-banner telemetry-idle" aria-live="polite">
+      <span id="routeTelemetryIcon">⏸️</span>
+      <span id="routeTelemetryText">OFF</span>
+      <span id="liveGpsBadge" class="live-gps-badge">🛰️ GPS...</span>
+    </div>
+
+    <!-- Clean Map Preview (Tap opens Full Screen Page 2: /emergency/map) -->
+    <a href="/emergency/map" id="openFullMapCard" class="route-preview-card" aria-label="Open full route map">
+      <div class="preview-meta-row">
+        <div class="preview-route-name">
+          <span>📍</span>
+          <strong id="savedRouteNameText">School to Home</strong>
         </div>
-        <div class="admin-preview-box">
-          <span style="font-size: 0.72rem; color: #6b7280; font-weight: 800;">EXACT SMS PREVIEW:</span>
-          <pre id="adminSmsPreviewText" class="sms-preview-pre">EMERGENCY SOS ALERT!
-
-A visually impaired person needs immediate assistance.
-
-Current Location:
-https://www.google.com/maps?q=13.082700,80.270700
-
-Please contact them immediately.
-
-This is an automated emergency alert.</pre>
-        </div>
-        <button type="button" class="btn-admin-live-send" id="btnAdminLiveSend" onclick="executeControlledLiveTest()">
-          ⚡ Send Controlled Live Test SMS (TextBee)
-        </button>
-        <div id="adminLiveResult" class="admin-live-result" style="display: none;"></div>
+        <span class="preview-stats-chip" id="savedRouteMetaChip">0 pts · 100 m</span>
       </div>
-    </details>
-  </div>
 
-  <!-- Action Footer -->
-  <div class="action-footer">
-    <a href="/" class="btn-voice-call" aria-label="Return to Home Screen">
-      🏠 Back to Home Screen
+      <div class="mini-map-shell">
+        <div id="routeMap" class="route-map-canvas"></div>
+      </div>
     </a>
+
+    <!-- Quick Test Buttons -->
+    <div class="route-bottom-bar">
+      <button type="button" class="route-tool-btn sim-safe" onclick="simulateRouteCheck('on_route')">🟢 On-Route</button>
+      <button type="button" class="route-tool-btn sim-alert" onclick="simulateRouteCheck('off_route')">🔴 Off-Route</button>
+    </div>
+
+  </div>
+
+  <!-- Back Home -->
+  <div class="action-footer">
+    <a href="/" class="btn-voice-call" aria-label="Back to Home">🏠 Home</a>
   </div>
 
 </div>
@@ -121,10 +97,11 @@ This is an automated emergency alert.</pre>
     width: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 10px;
   }
 
   .sub-header-bar {
@@ -137,680 +114,788 @@ This is an automated emergency alert.</pre>
 
   .btn-back {
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 800;
     color: #dc2626;
-    background: rgba(255, 255, 255, 0.9);
+    background: #ffffff;
     border: 1.5px solid var(--glass-border);
-    padding: 6px 14px;
+    padding: 7px 14px;
     border-radius: 18px;
-    transition: transform 0.15s ease;
   }
-  .btn-back:active { transform: scale(0.95); }
 
-  .sub-title {
-    font-size: 1.15rem;
-    font-weight: 900;
-  }
+  .sub-title { font-size: 1.12rem; font-weight: 900; }
 
   .btn-replay {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     border: 1.5px solid var(--glass-border);
-    background: rgba(255, 255, 255, 0.9);
-    font-size: 1.2rem;
+    background: #ffffff;
+    font-size: 1.15rem;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  .btn-replay:active { transform: scale(0.92); }
+
+  .sos-left-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
 
   .sos-center-area {
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 2px 0;
   }
 
   .giant-sos-circle {
-    width: 210px;
-    height: 210px;
+    width: 146px;
+    height: 146px;
     border-radius: 50%;
-    border: 6px solid #ffffff;
+    border: 5px solid #ffffff;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     user-select: none;
-    transition: all 0.3s ease;
+    transition: transform 0.2s ease;
   }
-  .giant-sos-circle:active {
-    transform: scale(0.94);
-  }
-
+  .giant-sos-circle:active { transform: scale(0.94); }
   .giant-sos-circle.state-ready {
     background: radial-gradient(circle at 35% 35%, #ef4444 0%, #b91c1c 85%);
-    box-shadow: 0 0 45px rgba(239, 68, 68, 0.6), inset 0 4px 14px rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
     animation: sosPulse 1.8s infinite;
   }
-
-  .giant-sos-circle.state-sending {
-    background: radial-gradient(circle at 35% 35%, #f59e0b 0%, #d97706 85%);
-    box-shadow: 0 0 50px rgba(245, 158, 11, 0.7);
-    animation: sosSpinPulse 1.2s infinite;
-  }
-
-  .giant-sos-circle.state-success {
-    background: radial-gradient(circle at 35% 35%, #10b981 0%, #047857 85%);
-    box-shadow: 0 0 45px rgba(16, 185, 129, 0.7);
-  }
-
-  .giant-sos-circle.state-failure {
-    background: radial-gradient(circle at 35% 35%, #dc2626 0%, #7f1d1d 85%);
-    box-shadow: 0 0 45px rgba(220, 38, 38, 0.7);
-  }
-
-  .giant-sos-circle.state-cooldown {
-    background: radial-gradient(circle at 35% 35%, #6b7280 0%, #374151 85%);
-    box-shadow: 0 0 25px rgba(107, 114, 128, 0.5);
-    cursor: not-allowed;
-  }
+  .giant-sos-circle.state-sending { background: radial-gradient(circle at 35% 35%, #f59e0b 0%, #d97706 85%); }
+  .giant-sos-circle.state-success { background: radial-gradient(circle at 35% 35%, #10b981 0%, #047857 85%); }
+  .giant-sos-circle.state-failure { background: radial-gradient(circle at 35% 35%, #dc2626 0%, #7f1d1d 85%); }
+  .giant-sos-circle.state-cooldown { background: radial-gradient(circle at 35% 35%, #6b7280 0%, #374151 85%); cursor: not-allowed; }
 
   @keyframes sosPulse {
-    0% { transform: scale(1); box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
-    50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(239, 68, 68, 0.85); }
-    100% { transform: scale(1); box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
-  }
-
-  @keyframes sosSpinPulse {
     0% { transform: scale(1); }
-    50% { transform: scale(1.05); }
+    50% { transform: scale(1.03); }
     100% { transform: scale(1); }
   }
 
-  .sos-icon { font-size: 2.8rem; }
-  .sos-label { font-size: 2.2rem; font-weight: 900; color: #ffffff; letter-spacing: 2px; }
-  .sos-sub { font-size: 0.82rem; font-weight: 800; color: rgba(255, 255, 255, 0.9); letter-spacing: 1px; }
+  .sos-icon { font-size: 1.9rem; }
+  .sos-label { font-size: 1.7rem; font-weight: 900; color: #ffffff; letter-spacing: 1.5px; }
+  .sos-sub { font-size: 0.72rem; font-weight: 800; color: rgba(255, 255, 255, 0.94); }
 
-  .result-readout-card {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(25px);
-    border: 2px solid var(--glass-border);
-    border-radius: 22px;
-    padding: 12px 14px;
-    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.12);
-    flex-shrink: 0;
+  .route-monitor-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 13px 14px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-height: 48vh;
-    overflow-y: auto;
+    gap: 10px;
+    flex: 1 1 auto;
   }
 
-  .readout-top-row {
-    display: flex;
-    justify-content: space-between;
+  .route-header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .route-card-title { font-size: 1.05rem; font-weight: 900; color: #0f172a; }
+
+  .btn-tracking-toggle {
+    display: inline-flex;
     align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 900;
+    cursor: pointer;
+    min-height: 40px;
   }
+  .btn-tracking-toggle.state-off { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .btn-tracking-toggle.state-on {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  }
+  .track-dot { width: 10px; height: 10px; border-radius: 50%; background: #64748b; }
+  .btn-tracking-toggle.state-on .track-dot { background: #ffffff; }
 
-  .confidence-pill {
-    font-size: 0.82rem;
+  .privacy-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-pill-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    border: 2px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    min-height: 50px;
+  }
+  .mode-text-wrap { display: flex; flex-direction: column; line-height: 1.15; }
+  .mode-text-wrap strong { font-size: 0.9rem; font-weight: 900; }
+  .mode-text-wrap small { font-size: 0.72rem; font-weight: 600; opacity: 0.82; }
+  .mode-pill-btn.active-public { background: #fff7ed; border-color: #f97316; color: #9a3412; }
+  .mode-pill-btn.active-private { background: #eef2ff; border-color: #4f46e5; color: #312e81; }
+
+  .route-telemetry-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-size: 0.8rem;
     font-weight: 800;
-    padding: 4px 12px;
-    border-radius: 14px;
     border: 1.5px solid transparent;
   }
+  .telemetry-idle { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .telemetry-safe { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .telemetry-private { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .telemetry-danger { background: #fef2f2; color: #991b1b; border-color: #f87171; }
 
-  .guardian-details-card {
-    background: rgba(239, 68, 68, 0.05);
-    border: 1.5px solid rgba(239, 68, 68, 0.2);
-    border-radius: 12px;
-    padding: 6px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .guardian-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.82rem;
-  }
-
-  .guardian-label {
-    color: #4b5563;
-    font-weight: 700;
-  }
-
-  .guardian-val {
-    color: #1f1235;
-    font-weight: 800;
-  }
-
-  .readout-speech {
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.35;
-  }
-
-  /* Mock Alert Banner */
-  .mock-alert-banner {
-    background: #fffbeb;
-    border: 1.5px solid #f59e0b;
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .mock-banner-title {
-    color: #b45309;
-    font-size: 0.82rem;
-    font-weight: 900;
-    letter-spacing: 0.5px;
-  }
-  .mock-banner-sub {
-    color: #92400e;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.25;
-  }
-
-  /* Fast2SMS Channel Card */
-  .channel-card {
-    background: rgba(15, 8, 30, 0.04);
-    border: 1.5px solid rgba(15, 8, 30, 0.12);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .channel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .channel-name {
-    font-size: 0.84rem;
-    font-weight: 900;
-    color: #1f1235;
-    flex: 1;
-    margin-left: 6px;
-  }
-
-  .channel-pill {
+  .live-gps-badge {
+    margin-left: auto;
     font-size: 0.72rem;
-    font-weight: 900;
-    padding: 2px 8px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-  }
-  .channel-pill.success {
-    background: rgba(16, 185, 129, 0.15);
-    color: #047857;
-    border-color: rgba(16, 185, 129, 0.4);
-  }
-  .channel-pill.simulated {
-    background: rgba(245, 158, 11, 0.15);
-    color: #b45309;
-    border-color: rgba(245, 158, 11, 0.4);
-  }
-  .channel-pill.failed {
-    background: rgba(239, 68, 68, 0.15);
-    color: #b91c1c;
-    border-color: rgba(239, 68, 68, 0.4);
-  }
-
-  .channel-detail {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #4b5563;
-    line-height: 1.25;
-    word-break: break-word;
-  }
-
-  .location-status-line {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #0891b2;
-    padding: 4px 6px;
-    background: rgba(6, 182, 212, 0.08);
-    border-radius: 8px;
-    border: 1px solid rgba(6, 182, 212, 0.2);
-  }
-
-  /* Admin Controlled Live Test Box */
-  .admin-test-details {
-    margin-top: 4px;
-    background: rgba(15, 8, 30, 0.03);
-    border: 1.5px dashed rgba(15, 8, 30, 0.2);
-    border-radius: 12px;
-    padding: 6px 10px;
-    font-size: 0.8rem;
-  }
-  .admin-test-summary {
     font-weight: 800;
-    color: #4b5563;
-    cursor: pointer;
-    user-select: none;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #0369a1;
+    border: 1px solid rgba(14, 165, 233, 0.3);
+    white-space: nowrap;
   }
-  .admin-test-content {
-    margin-top: 6px;
+
+  .route-preview-card {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
+    text-decoration: none;
+    color: inherit;
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 8px;
+    cursor: pointer;
+    flex: 1 1 auto;
   }
-  .admin-status-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.76rem;
-  }
-  .admin-preview-box {
-    background: #ffffff;
-    border: 1px solid rgba(0,0,0,0.1);
-    border-radius: 8px;
-    padding: 6px 8px;
-  }
-  .sms-preview-pre {
-    margin: 2px 0 0 0;
-    font-family: inherit;
+  .route-preview-card:hover { border-color: #f97316; }
+
+  .preview-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .preview-route-name { display: flex; align-items: center; gap: 5px; font-size: 0.88rem; color: #0f172a; }
+  .preview-stats-chip {
     font-size: 0.74rem;
-    color: #1f1235;
-    white-space: pre-wrap;
-    line-height: 1.25;
+    font-weight: 800;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 3px 9px;
+    border-radius: 999px;
   }
-  .btn-admin-live-send {
-    background: #dc2626;
-    color: #ffffff;
-    border: none;
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 0.82rem;
+
+  .mini-map-shell {
+    position: relative;
+    width: 100%;
+    height: 215px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid #cbd5e1;
+    isolation: isolate;
+    z-index: 1;
+    pointer-events: none;
+    flex: 1 1 auto;
+  }
+  .route-map-canvas { width: 100%; height: 100%; }
+
+  .route-bottom-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .route-tool-btn {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    border: 1.5px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.8rem;
     font-weight: 800;
     cursor: pointer;
-    transition: transform 0.15s ease;
   }
-  .btn-admin-live-send:active { transform: scale(0.97); }
-  .admin-live-result {
-    font-size: 0.75rem;
-    padding: 6px;
-    border-radius: 8px;
-    background: #f0fdf4;
-    border: 1px solid #86efac;
-    color: #166534;
-    word-break: break-word;
-  }
+  .route-tool-btn.sim-safe { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .route-tool-btn.sim-alert { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
-  .action-footer {
-    flex-shrink: 0;
-    width: 100%;
-    padding-bottom: 2px;
-  }
-
+  .action-footer { flex-shrink: 0; width: 100%; }
   .btn-voice-call {
     width: 100%;
-    min-height: 48px;
-    background: linear-gradient(135deg, #1f1235 0%, #311b4f 100%);
+    min-height: 44px;
+    background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
     color: #ffffff;
-    font-family: inherit;
-    font-size: 1rem;
+    font-size: 0.94rem;
     font-weight: 900;
-    border: 2px solid var(--glass-border);
-    border-radius: 18px;
-    cursor: pointer;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     text-decoration: none;
-    box-sizing: border-box;
-    box-shadow: 0 4px 14px rgba(31, 18, 53, 0.3);
-    transition: transform 0.15s ease;
   }
-  .btn-voice-call:active { transform: scale(0.97); }
 
-  @media (max-width: 480px) {
-    .giant-sos-circle { width: 180px; height: 180px; }
-    .sos-icon { font-size: 2.4rem; }
-    .sos-label { font-size: 1.8rem; }
-    .btn-voice-call { min-height: 46px; font-size: 0.92rem; }
+  @media (min-width: 900px) {
+    .page-flex-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px 18px;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .page-flex-layout .sub-header-bar { grid-column: 1 / -1; grid-row: 1; }
+    .page-flex-layout .sos-left-column {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 22px;
+    }
+    .page-flex-layout .giant-sos-circle { width: 190px; height: 190px; }
+    .page-flex-layout .route-monitor-card { grid-column: 2; grid-row: 2; overflow: hidden; }
+    .page-flex-layout .mini-map-shell { height: auto; min-height: 230px; }
+    .page-flex-layout .action-footer { grid-column: 2; grid-row: 3; }
   }
 </style>
 {% endblock %}
 
 {% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
   let isSending = false;
   let cooldownTimer = null;
   let cooldownRemaining = 0;
 
-  document.addEventListener("DOMContentLoaded", () => {
-    loadAdminStatus();
+  let routeState = {
+    privacy_mode: 'public',
+    tracking_enabled: false,
+    route_name: 'School to Home',
+    buffer_meters: 100,
+    waypoints: [],
+    road_points: []
+  };
+  let gpsWatchId = null;
+  let gpsPollInterval = null;
+  let lastKnownUserPos = null;
+  let offRouteAlertDispatched = false;
+  let routeDeviationRetryTimer = null;
+
+  let mapInstance = null;
+  let mapRoutePolyline = null;
+  let mapWaypointLayers = [];
+  let mapUserMarker = null;
+  let mapUserAccuracyCircle = null;
+  let mapDeviationLine = null;
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    await loadRouteConfig();
+    initPreviewMap();
+    renderRouteMonitorUI();
+    startLiveGpsFeed();
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('auto') === 'true') {
       setTimeout(() => { triggerSOS(); }, 350);
-    } else {
-      if (window.voiceAssistant) {
-        setTimeout(() => {
-          const lang = window.voiceAssistant.currentLanguage || 'en';
-          const msg = (lang === 'ta')
-            ? "அவசர உதவி பக்கம் தயார்."
-            : "Emergency SOS ready. Say Send SOS or tap the red button to send an emergency SMS.";
-          window.voiceAssistant.speak(msg, lang);
-        }, 300);
-      }
+    } else if (window.voiceAssistant) {
+      setTimeout(() => {
+        const lang = window.voiceAssistant.currentLanguage || 'en';
+        const modeTxt = routeState.privacy_mode === 'public' ? 'Public' : 'Private';
+        const trackTxt = routeState.tracking_enabled ? 'ON' : 'OFF';
+        const msg = (lang === 'ta')
+          ? `அவசர உதவி தயார்.`
+          : `SOS ready. ${modeTxt} mode, tracking ${trackTxt}.`;
+        window.voiceAssistant.speak(msg, lang);
+      }, 300);
     }
   });
 
-  async function loadAdminStatus() {
+  async function loadRouteConfig() {
     try {
-      const res = await fetch('/api/admin/sos-status');
+      const res = await fetch('/api/sos/route-config');
       const data = await res.json();
-      if (data.success) {
-        const gw = data.gateway_status || {};
-        const guardian = data.guardian || {};
-        const gatewayEl = document.getElementById('adminGatewayText');
-        const modeEl = document.getElementById('adminModeText');
-        const previewEl = document.getElementById('adminSmsPreviewText');
-        const recipientEl = document.getElementById('adminRecipientText');
-        const guardianNameEl = document.getElementById('guardianNameVal');
-        const guardianPhoneEl = document.getElementById('guardianPhoneVal');
-        const guardianRelEl = document.getElementById('guardianRelVal');
-
-        if (guardianNameEl && guardian.name) guardianNameEl.textContent = guardian.name;
-        if (guardianPhoneEl && (data.recipient_masked || guardian.phone_masked)) {
-          guardianPhoneEl.textContent = data.recipient_masked || guardian.phone_masked;
-        }
-        if (guardianRelEl && guardian.relationship) guardianRelEl.textContent = guardian.relationship;
-        if (recipientEl && data.recipient_masked) recipientEl.textContent = data.recipient_masked;
-
-        if (gatewayEl) {
-          if (gw.gateway_online === true) {
-            gatewayEl.textContent = `ONLINE (${gw.status || 'Active'})`;
-            gatewayEl.style.color = "#059669";
-          } else if (gw.gateway_online === false) {
-            gatewayEl.textContent = `OFFLINE (${gw.status || 'Unreachable'})`;
-            gatewayEl.style.color = "#dc2626";
-          } else {
-            gatewayEl.textContent = gw.detail || "Check TextBee Configuration";
-            gatewayEl.style.color = "#d97706";
-          }
-        }
-        if (modeEl) {
-          modeEl.textContent = data.mock_mode_active ? "MOCK MODE (Safe - No Real SMS)" : "LIVE MODE (TextBee Real SMS Active)";
-          modeEl.style.color = data.mock_mode_active ? "#d97706" : "#dc2626";
-        }
-        if (previewEl && data.preview_sms) {
-          previewEl.textContent = data.preview_sms;
-        }
-      }
-    } catch (e) {
-      console.warn("Could not load admin status", e);
-    }
+      if (data.success && data.config) routeState = Object.assign(routeState, data.config);
+    } catch (e) {}
   }
 
-  async function executeControlledLiveTest() {
-    const confirmed = confirm("CONFIRMATION REQUIRED:\n\nDo you want to send 1 REAL Emergency SMS to the configured backend SOS_PHONE_NUMBER via TextBee Android Gateway?");
-    if (!confirmed) return;
-
-    const btn = document.getElementById('btnAdminLiveSend');
-    const resultBox = document.getElementById('adminLiveResult');
-    if (btn) btn.disabled = true;
-    if (resultBox) {
-      resultBox.style.display = 'block';
-      resultBox.textContent = "Connecting to TextBee Android SMS Gateway...";
-      resultBox.style.background = "#fef3c7";
-      resultBox.style.color = "#92400e";
-    }
-
+  async function saveRouteFlagsOnly() {
     try {
-      const res = await fetch('/api/admin/sos-test-live', {
+      await fetch('/api/sos/route-config', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          confirm_live_dispatch: true
+          privacy_mode: routeState.privacy_mode,
+          tracking_enabled: routeState.tracking_enabled
         })
       });
-      const data = await res.json();
-      if (btn) btn.disabled = false;
+    } catch (e) {}
+  }
 
-      if (data.success) {
-        resultBox.style.background = "#f0fdf4";
-        resultBox.style.color = "#166534";
-        resultBox.innerHTML = `<strong>✓ SMS ACCEPTED BY TEXTBEE (${data.delivery_state || 'API_ACCEPTED'})</strong><br>Batch ID: <code>${data.sms_batch_id || 'N/A'}</code><br>Recipient: <strong>${data.recipient_masked || 'Configured Contact'}</strong>`;
-        loadAdminStatus();
-      } else {
-        resultBox.style.background = "#fef2f2";
-        resultBox.style.color = "#991b1b";
-        resultBox.innerHTML = `<strong>✗ ${data.delivery_state || 'FAILED'}:</strong> ${data.error || 'TextBee gateway could not confirm SMS'}`;
+  function setPrivacyMode(mode) {
+    if (mode !== 'public' && mode !== 'private') return;
+    routeState.privacy_mode = mode;
+    offRouteAlertDispatched = false;
+    if (routeDeviationRetryTimer) { clearTimeout(routeDeviationRetryTimer); routeDeviationRetryTimer = null; }
+    saveRouteFlagsOnly();
+    renderRouteMonitorUI();
+    if (lastKnownUserPos) evaluateGeofence(lastKnownUserPos.lat, lastKnownUserPos.lng, lastKnownUserPos.accuracy, false);
+    if (mode === 'public') forceImmediateGpsCheck();
+
+    if (window.voiceAssistant) {
+      const lang = window.voiceAssistant.currentLanguage || 'en';
+      window.voiceAssistant.speak(mode === 'public' ? 'Public mode.' : 'Private mode.', lang);
+    }
+  }
+
+  function toggleTracking(forceState = null) {
+    const nextState = (typeof forceState === 'boolean') ? forceState : !routeState.tracking_enabled;
+    routeState.tracking_enabled = nextState;
+    offRouteAlertDispatched = false;
+    if (routeDeviationRetryTimer) { clearTimeout(routeDeviationRetryTimer); routeDeviationRetryTimer = null; }
+    saveRouteFlagsOnly();
+    renderRouteMonitorUI();
+
+    if (nextState) {
+      startLiveGpsFeed();
+      forceImmediateGpsCheck();
+    }
+    if (lastKnownUserPos) evaluateGeofence(lastKnownUserPos.lat, lastKnownUserPos.lng, lastKnownUserPos.accuracy, false);
+
+    if (window.voiceAssistant) {
+      const lang = window.voiceAssistant.currentLanguage || 'en';
+      window.voiceAssistant.speak(nextState ? 'Tracking ON.' : 'Tracking OFF.', lang);
+    }
+  }
+
+  window.emergencyRouteVoice = function(cmd) {
+    if (cmd === 'public') setPrivacyMode('public');
+    else if (cmd === 'private') setPrivacyMode('private');
+    else if (cmd === 'tracking_on') toggleTracking(true);
+    else if (cmd === 'tracking_off') toggleTracking(false);
+    else if (cmd === 'sim_off_route') simulateRouteCheck('off_route');
+    else if (cmd === 'sim_on_route') simulateRouteCheck('on_route');
+  };
+
+  function updateGpsBadgeText(text, color = '#0369a1') {
+    const el = document.getElementById('liveGpsBadge');
+    if (el) { el.textContent = text; el.style.color = color; }
+  }
+
+  function handleLiveGeoPosition(pos) {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const acc = Math.round(pos.coords.accuracy || 0);
+    lastKnownUserPos = { lat, lng, accuracy: acc, isSimulated: false };
+    updateGpsBadgeText(`📍 ${lat.toFixed(4)}, ${lng.toFixed(4)} (±${acc}m)`, acc <= 150 ? '#047857' : '#d97706');
+
+    if (mapInstance) {
+      mapInstance.setView([lat, lng], 15, { animate: true });
+    }
+    evaluateGeofence(lat, lng, acc, false);
+  }
+
+  function handleLiveGeoError(err) {
+    if (err && err.code === 1) updateGpsBadgeText('Allow GPS', '#b91c1c');
+    else if (!lastKnownUserPos) updateGpsBadgeText('No GPS Lock', '#d97706');
+  }
+
+  function forceImmediateGpsCheck() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(handleLiveGeoPosition, handleLiveGeoError, {
+      enableHighAccuracy: true, maximumAge: 3000, timeout: 5000
+    });
+    if (!lastKnownUserPos) {
+      navigator.geolocation.getCurrentPosition(handleLiveGeoPosition, handleLiveGeoError, {
+        enableHighAccuracy: false, maximumAge: 10000, timeout: 3500
+      });
+    }
+  }
+
+  function startLiveGpsFeed() {
+    if (!navigator.geolocation) { updateGpsBadgeText('No GPS', '#b91c1c'); return; }
+    if (!lastKnownUserPos) updateGpsBadgeText('🛰️ GPS...', '#0369a1');
+
+    // Stage 1: Instant mobile Wi-Fi/Cell fix (<1s)
+    navigator.geolocation.getCurrentPosition(handleLiveGeoPosition, handleLiveGeoError, {
+      enableHighAccuracy: false, maximumAge: 15000, timeout: 4500
+    });
+
+    // Stage 2: Continuous high-accuracy satellite GPS stream
+    if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = navigator.geolocation.watchPosition(handleLiveGeoPosition, handleLiveGeoError, {
+      enableHighAccuracy: true, maximumAge: 1500, timeout: 15000
+    });
+
+    // Stage 3: Active 4s poll backup so Android Chrome never goes stale while Tracking ON
+    if (gpsPollInterval !== null) clearInterval(gpsPollInterval);
+    gpsPollInterval = setInterval(() => {
+      if (routeState.tracking_enabled) {
+        navigator.geolocation.getCurrentPosition(handleLiveGeoPosition, () => {}, {
+          enableHighAccuracy: true, maximumAge: 2000, timeout: 4000
+        });
       }
-    } catch (e) {
-      if (btn) btn.disabled = false;
-      if (resultBox) {
-        resultBox.style.background = "#fef2f2";
-        resultBox.style.color = "#991b1b";
-        resultBox.textContent = "Network error while connecting to TextBee test API.";
+    }, 4000);
+  }
+
+  function renderRouteMonitorUI() {
+    const trackBtn = document.getElementById('trackingToggleBtn');
+    const trackText = document.getElementById('trackingToggleText');
+    const pubBtn = document.getElementById('btnModePublic');
+    const privBtn = document.getElementById('btnModePrivate');
+    const nameEl = document.getElementById('savedRouteNameText');
+    const metaEl = document.getElementById('savedRouteMetaChip');
+    const telemetry = document.getElementById('routeTelemetryBanner');
+    const teleIcon = document.getElementById('routeTelemetryIcon');
+    const teleText = document.getElementById('routeTelemetryText');
+
+    if (trackBtn && trackText) {
+      trackBtn.className = `btn-tracking-toggle ${routeState.tracking_enabled ? 'state-on' : 'state-off'}`;
+      trackBtn.setAttribute('aria-pressed', String(routeState.tracking_enabled));
+      trackText.textContent = routeState.tracking_enabled ? 'ON' : 'OFF';
+    }
+    if (pubBtn && privBtn) {
+      pubBtn.className = `mode-pill-btn ${routeState.privacy_mode === 'public' ? 'active-public' : ''}`;
+      privBtn.className = `mode-pill-btn ${routeState.privacy_mode === 'private' ? 'active-private' : ''}`;
+    }
+    if (nameEl) nameEl.textContent = routeState.route_name || 'My Route';
+    if (metaEl) {
+      const cnt = (routeState.waypoints || []).length;
+      const rad = Number(routeState.buffer_meters) || 100;
+      metaEl.textContent = `${cnt} pts · ${rad >= 1000 ? (rad / 1000) + ' km' : rad + ' m'}`;
+    }
+
+    if (telemetry && teleIcon && teleText && !lastKnownUserPos) {
+      if (!routeState.tracking_enabled) {
+        telemetry.className = 'route-telemetry-banner telemetry-idle';
+        teleIcon.textContent = '⏸️';
+        teleText.textContent = 'Tracking OFF';
+      } else if (routeState.privacy_mode === 'private') {
+        telemetry.className = 'route-telemetry-banner telemetry-private';
+        teleIcon.textContent = '🔒';
+        teleText.textContent = 'Private Mode';
+      } else {
+        telemetry.className = 'route-telemetry-banner telemetry-safe';
+        teleIcon.textContent = '🛰️';
+        teleText.textContent = `Public · ${routeState.route_name}`;
       }
     }
   }
 
-  async function triggerSOS() {
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000, toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function computeNearestPointOnRoute(lat, lng, waypoints) {
+    if (!waypoints || waypoints.length === 0) return { distanceMeters: Infinity, nearestLat: null, nearestLng: null };
+    if (waypoints.length === 1) {
+      return { distanceMeters: haversineMeters(lat, lng, waypoints[0].lat, waypoints[0].lng), nearestLat: waypoints[0].lat, nearestLng: waypoints[0].lng };
+    }
+    const latScale = 110540, lngScale = 111320 * Math.cos((lat * Math.PI) / 180);
+    let bestDist = Infinity, bestLat = waypoints[0].lat, bestLng = waypoints[0].lng;
+
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const a = waypoints[i], b = waypoints[i + 1];
+      const ax = (a.lng - lng) * lngScale, ay = (a.lat - lat) * latScale;
+      const bx = (b.lng - lng) * lngScale, by = (b.lat - lat) * latScale;
+      const abx = bx - ax, aby = by - ay, abLenSq = abx * abx + aby * aby;
+      let t = abLenSq > 0 ? Math.max(0, Math.min(1, -(ax * abx + ay * aby) / abLenSq)) : 0;
+      const pLat = a.lat + t * (b.lat - a.lat), pLng = a.lng + t * (b.lng - a.lng);
+      const d = haversineMeters(lat, lng, pLat, pLng);
+      if (d < bestDist) { bestDist = d; bestLat = pLat; bestLng = pLng; }
+    }
+    return { distanceMeters: bestDist, nearestLat: bestLat, nearestLng: bestLng };
+  }
+
+  function formatDistLabel(meters) {
+    const m = Math.round(meters);
+    return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`;
+  }
+
+  function evaluateGeofence(lat, lng, accuracy = 15, isSimulated = false) {
+    lastKnownUserPos = { lat, lng, accuracy, isSimulated };
+    const telemetry = document.getElementById('routeTelemetryBanner');
+    const teleIcon = document.getElementById('routeTelemetryIcon');
+    const teleText = document.getElementById('routeTelemetryText');
+    const wps = routeState.waypoints || [];
+    const activePath = (routeState.road_points && routeState.road_points.length >= 2) ? routeState.road_points : wps;
+    const nearest = computeNearestPointOnRoute(lat, lng, activePath);
+    const dist = nearest.distanceMeters;
+    const buffer = Number(routeState.buffer_meters) || 100;
+    const isOffRoute = isFinite(dist) && dist > buffer;
+    const accVal = Number(accuracy) || 0;
+
+    updateUserMapMarker(lat, lng, accuracy, isOffRoute, nearest.nearestLat, nearest.nearestLng);
+
+    if (!routeState.tracking_enabled) {
+      telemetry.className = 'route-telemetry-banner telemetry-idle';
+      teleIcon.textContent = '⏸️';
+      teleText.textContent = 'Tracking OFF';
+      return;
+    }
+
+    if (routeState.privacy_mode === 'private') {
+      telemetry.className = 'route-telemetry-banner telemetry-private';
+      teleIcon.textContent = '🔒';
+      teleText.textContent = 'Private · No SOS';
+      return;
+    }
+
+    if (wps.length === 0) {
+      telemetry.className = 'route-telemetry-banner telemetry-idle';
+      teleIcon.textContent = '🗺️';
+      teleText.textContent = 'No route set';
+      return;
+    }
+
+    // Only wait for sharper GPS if coarse error radius (>=250m) actually overlaps safe corridor
+    if (!isSimulated && accVal > 250 && (dist - accVal) <= buffer) {
+      telemetry.className = 'route-telemetry-banner telemetry-idle';
+      teleIcon.textContent = '📡';
+      teleText.textContent = `GPS Fixing (±${Math.round(accVal)}m)`;
+      return;
+    }
+
+    if (!isOffRoute) {
+      offRouteAlertDispatched = false;
+      if (routeDeviationRetryTimer) { clearTimeout(routeDeviationRetryTimer); routeDeviationRetryTimer = null; }
+      telemetry.className = 'route-telemetry-banner telemetry-safe';
+      teleIcon.textContent = '✅';
+      teleText.textContent = `On Route (${formatDistLabel(dist)} / ${formatDistLabel(buffer)})`;
+    } else {
+      telemetry.className = 'route-telemetry-banner telemetry-danger';
+      teleIcon.textContent = '🚨';
+      if (!offRouteAlertDispatched) {
+        teleText.textContent = `Off-Route (${formatDistLabel(dist)}) — Sending SOS...`;
+        if (!isSending) {
+          offRouteAlertDispatched = true;
+          triggerSOS({
+            reason: 'ROUTE_DEVIATION',
+            routeName: routeState.route_name,
+            deviationMeters: Math.round(dist),
+            lat,
+            lng
+          });
+        }
+      } else {
+        teleText.textContent = `Off-Route (${formatDistLabel(dist)}) — SOS Sent ✓`;
+      }
+    }
+  }
+
+  function simulateRouteCheck(kind) {
+    const wps = routeState.waypoints || [];
+    if (wps.length === 0) { window.location.href = '/emergency/map'; return; }
+    const activePath = (routeState.road_points && routeState.road_points.length >= 2) ? routeState.road_points : wps;
+    const base = activePath[Math.floor(activePath.length / 2)] || wps[0];
+    const buffer = Number(routeState.buffer_meters) || 100;
+
+    if (kind === 'on_route') {
+      evaluateGeofence(base.lat + 0.00008, base.lng + 0.00008, 10, true);
+      if (mapInstance) mapInstance.setView([base.lat, base.lng], 15);
+      if (window.voiceAssistant) window.voiceAssistant.speak("On route.");
+    } else {
+      const offset = buffer + 180;
+      const dLat = offset / 110540;
+      const dLng = offset / (111320 * Math.cos((base.lat * Math.PI) / 180));
+      const candidates = [[base.lat + dLat, base.lng - dLng], [base.lat - dLat, base.lng + dLng], [base.lat + dLat * 1.4, base.lng]];
+      let chosen = candidates[0], best = -1;
+      for (const pt of candidates) {
+        const res = computeNearestPointOnRoute(pt[0], pt[1], activePath);
+        if (res.distanceMeters > best) { best = res.distanceMeters; chosen = pt; }
+      }
+      if (mapInstance) mapInstance.setView([chosen[0], chosen[1]], 15);
+      evaluateGeofence(chosen[0], chosen[1], 10, true);
+    }
+  }
+
+  function initPreviewMap() {
+    const mapEl = document.getElementById('routeMap');
+    if (!mapEl || typeof L === 'undefined') return;
+    const first = (routeState.waypoints && routeState.waypoints[0]) || { lat: 13.0827, lng: 80.2707 };
+    mapInstance = L.map('routeMap', {
+      zoomControl: false,
+      attributionControl: false,
+      dragging: false,
+      touchZoom: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false
+    }).setView([first.lat, first.lng], 14);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
+    redrawPreviewLayers();
+    mapInstance.whenReady(() => { setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 200); });
+    setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 450);
+    window.addEventListener('resize', () => { if (mapInstance) mapInstance.invalidateSize(); });
+  }
+
+  function redrawPreviewLayers() {
+    if (!mapInstance || typeof L === 'undefined') return;
+    mapWaypointLayers.forEach((layer) => mapInstance.removeLayer(layer));
+    mapWaypointLayers = [];
+    if (mapRoutePolyline) { mapInstance.removeLayer(mapRoutePolyline); mapRoutePolyline = null; }
+
+    const wps = routeState.waypoints || [];
+    const buf = Number(routeState.buffer_meters) || 100;
+    wps.forEach((wp, idx) => {
+      const pt = [wp.lat, wp.lng];
+      const isStart = idx === 0, isEnd = idx === wps.length - 1 && wps.length > 1;
+      const pinColor = isStart ? '#059669' : (isEnd ? '#ea580c' : '#10b981');
+      const m = L.circleMarker(pt, { radius: 6, color: '#ffffff', weight: 2, fillColor: pinColor, fillOpacity: 1 }).addTo(mapInstance);
+      const z = L.circle(pt, { radius: buf, color: '#10b981', weight: 1, dashArray: '4 4', fillColor: '#10b981', fillOpacity: 0.1 }).addTo(mapInstance);
+      mapWaypointLayers.push(m, z);
+    });
+
+    const activePath = (routeState.road_points && routeState.road_points.length >= 2) ? routeState.road_points : wps;
+    if (activePath.length >= 2) {
+      mapRoutePolyline = L.polyline(activePath.map((p) => [p.lat, p.lng]), { color: '#059669', weight: 4, opacity: 0.9 }).addTo(mapInstance);
+      if (!lastKnownUserPos) {
+        mapInstance.fitBounds(mapRoutePolyline.getBounds(), { padding: [22, 22] });
+      }
+    }
+  }
+
+  function updateUserMapMarker(lat, lng, accuracy, isOffRoute, nearestLat, nearestLng) {
+    if (!mapInstance || typeof L === 'undefined') return;
+    if (mapUserMarker) mapInstance.removeLayer(mapUserMarker);
+    if (mapUserAccuracyCircle) { mapInstance.removeLayer(mapUserAccuracyCircle); mapUserAccuracyCircle = null; }
+    if (mapDeviationLine) { mapInstance.removeLayer(mapDeviationLine); mapDeviationLine = null; }
+
+    const color = isOffRoute && routeState.privacy_mode === 'public' && routeState.tracking_enabled ? '#dc2626' : '#2563eb';
+    if (accuracy && accuracy > 0 && accuracy < 1500) {
+      mapUserAccuracyCircle = L.circle([lat, lng], { radius: accuracy, color, weight: 1, fillColor: color, fillOpacity: 0.14 }).addTo(mapInstance);
+    }
+    mapUserMarker = L.circleMarker([lat, lng], { radius: 8, color: '#ffffff', weight: 2.5, fillColor: color, fillOpacity: 1 }).addTo(mapInstance);
+    if (isOffRoute && nearestLat != null && nearestLng != null && routeState.privacy_mode === 'public') {
+      mapDeviationLine = L.polyline([[lat, lng], [nearestLat, nearestLng]], { color: '#dc2626', weight: 3, dashArray: '5 5' }).addTo(mapInstance);
+    }
+  }
+
+  // =====================================================================
+  // SOS DISPATCH
+  // =====================================================================
+  async function triggerSOS(options = null) {
     if (isSending) return;
+    const isRouteAlert = Boolean(options && options.reason === 'ROUTE_DEVIATION');
     if (cooldownRemaining > 0) {
-      announceCooldown(cooldownRemaining);
+      if (isRouteAlert) {
+        const teleText = document.getElementById('routeTelemetryText');
+        if (teleText) teleText.textContent = `Off-Route — Retrying in ${cooldownRemaining}s`;
+        if (!routeDeviationRetryTimer) {
+          routeDeviationRetryTimer = setTimeout(() => {
+            routeDeviationRetryTimer = null;
+            offRouteAlertDispatched = false;
+            if (lastKnownUserPos && routeState.tracking_enabled && routeState.privacy_mode === 'public') {
+              evaluateGeofence(lastKnownUserPos.lat, lastKnownUserPos.lng, lastKnownUserPos.accuracy, lastKnownUserPos.isSimulated);
+            }
+          }, (cooldownRemaining + 1) * 1000);
+        }
+      } else {
+        announceCooldown(cooldownRemaining);
+      }
       return;
     }
 
     isSending = true;
-
-    const titleEl = document.getElementById('sosTitle');
-    const badgeEl = document.getElementById('sosBadge');
-    const speechEl = document.getElementById('sosSpeechText');
-    const smsCard = document.getElementById('smsCard');
-    const locLine = document.getElementById('locationStatusLine');
-    const locText = document.getElementById('locationStatusText');
-
-    // Button UI: SENDING state
-    setButtonState('sending', '⏳', 'SOS', 'SENDING...');
-    titleEl.textContent = "Sending Emergency SMS...";
-    badgeEl.textContent = "SENDING";
-    badgeEl.style.background = "#f59e0b";
-    badgeEl.style.color = "#ffffff";
-    speechEl.textContent = "Acquiring live GPS & dispatching SMS via TextBee Android Gateway...";
-
-    if (smsCard) smsCard.style.display = 'flex';
-    if (locLine) {
-      locLine.style.display = 'block';
-      locText.textContent = "📍 Location: Acquiring GPS coordinates...";
-    }
-
     const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+    const isTa = (curLang === 'ta');
+
+    setButtonState('sending', '⏳', 'SOS', 'SENDING...');
+
     if (window.voiceAssistant) {
-      const prompt = (curLang === 'ta')
-        ? "அவசர குறுஞ்செய்தி அனுப்பப்படுகிறது."
-        : "Sending emergency SMS alert.";
+      const prompt = isRouteAlert
+        ? (isTa ? "பாதை மாறியது. அவசர எச்சரிக்கை." : "Off route. Sending SOS.")
+        : (isTa ? "அவசர எச்சரிக்கை அனுப்பப்படுகிறது." : "Sending SOS.");
       window.voiceAssistant.speak(prompt, curLang);
     }
 
-    // 1. Acquire GPS Location (2.5s timeout, non-blocking)
-    let userLat = null;
-    let userLng = null;
-    let hasCoords = false;
+    let userLat = (options && typeof options.lat === 'number') ? options.lat : (lastKnownUserPos ? lastKnownUserPos.lat : null);
+    let userLng = (options && typeof options.lng === 'number') ? options.lng : (lastKnownUserPos ? lastKnownUserPos.lng : null);
 
-    if (navigator.geolocation) {
+    if ((userLat === null || userLng === null) && navigator.geolocation) {
       try {
         const pos = await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error("GPS_TIMEOUT")), 2500);
+          const timer = setTimeout(() => reject(new Error("GPS_TIMEOUT")), 3000);
           navigator.geolocation.getCurrentPosition(
             (p) => { clearTimeout(timer); resolve(p); },
             (err) => { clearTimeout(timer); reject(err); },
-            { enableHighAccuracy: true, timeout: 2500, maximumAge: 30000 }
+            { enableHighAccuracy: false, timeout: 3000, maximumAge: 30000 }
           );
         });
         userLat = pos.coords.latitude;
         userLng = pos.coords.longitude;
-        hasCoords = true;
-      } catch (err) {
-        hasCoords = false;
-      }
+      } catch (err) {}
     }
 
-    let noGpsSpokenAt = 0;
-    if (hasCoords) {
-      const mapsUrl = `https://www.google.com/maps?q=${userLat.toFixed(5)},${userLng.toFixed(5)}`;
-      locText.innerHTML = `📍 GPS Acquired: <a href="${mapsUrl}" target="_blank" style="color: #0891b2; font-weight: 800;">${userLat.toFixed(4)}, ${userLng.toFixed(4)}</a>`;
-    } else {
-      locText.textContent = "📍 Location: Unavailable (sending SOS without location)";
-      if (window.voiceAssistant) {
-        noGpsSpokenAt = Date.now();
-        const noGpsMsg = (curLang === 'ta')
-          ? "இருப்பிடம் கிடைக்கவில்லை. இருப்பிடம் இல்லாமல் அவசர எச்சரிக்கை அனுப்பப்படுகிறது."
-          : "Location is unavailable. Sending emergency alert without location.";
-        window.voiceAssistant.speak(noGpsMsg, curLang);
-      }
+    const payload = { latitude: userLat, longitude: userLng };
+    if (isRouteAlert) {
+      payload.route_alert = { trigger: "ROUTE_DEVIATION", route_name: options.routeName || routeState.route_name, deviation_meters: options.deviationMeters };
     }
 
-    // 2. Dispatch to Backend TextBee Endpoint
     try {
       const res = await fetch('/api/sos/send', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          latitude: userLat,
-          longitude: userLng
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
-
       const data = await res.json();
       isSending = false;
 
-      // Handle Cooldown / Rate Limiting from backend (HTTP 429)
       if (res.status === 429 || data.cooldown_active) {
         const waitSecs = data.seconds_remaining || 15;
-        setButtonState('cooldown', '⏳', 'SOS', `WAIT ${waitSecs}s`);
-        titleEl.textContent = "Cooldown Active";
-        badgeEl.textContent = "COOLDOWN";
-        badgeEl.style.background = "#6b7280";
-        badgeEl.style.color = "#ffffff";
-        speechEl.textContent = `Please wait ${waitSecs}s before sending another emergency alert.`;
+        setButtonState('cooldown', '⏳', 'SOS', `${waitSecs}s`);
         startCooldownTimer(waitSecs);
+        if (isRouteAlert) {
+          const teleText = document.getElementById('routeTelemetryText');
+          if (teleText) teleText.textContent = `Off-Route — Retrying in ${waitSecs}s`;
+          if (routeDeviationRetryTimer) clearTimeout(routeDeviationRetryTimer);
+          routeDeviationRetryTimer = setTimeout(() => {
+            routeDeviationRetryTimer = null;
+            offRouteAlertDispatched = false;
+            if (lastKnownUserPos && routeState.tracking_enabled && routeState.privacy_mode === 'public') {
+              evaluateGeofence(lastKnownUserPos.lat, lastKnownUserPos.lng, lastKnownUserPos.accuracy, lastKnownUserPos.isSimulated);
+            }
+          }, (waitSecs + 1) * 1000);
+        }
         return;
       }
 
-      if (noGpsSpokenAt > 0) {
-        const spokenElapsed = Date.now() - noGpsSpokenAt;
-        if (spokenElapsed < 2500) {
-          await new Promise(r => setTimeout(r, 2500 - spokenElapsed));
+      if (data.success) {
+        setButtonState('success', '✓', 'SOS', 'SENT');
+        if (isRouteAlert) {
+          const teleText = document.getElementById('routeTelemetryText');
+          if (teleText) teleText.textContent = `Off-Route (${formatDistLabel(options.deviationMeters)}) — SOS Sent ✓`;
+        }
+      } else {
+        setButtonState('failure', '✗', 'SOS', 'FAILED');
+        if (isRouteAlert) {
+          offRouteAlertDispatched = false;
+          const teleText = document.getElementById('routeTelemetryText');
+          if (teleText) teleText.textContent = 'SOS Send Failed — Check Net';
         }
       }
 
-      handleDispatchResponse(data, res.ok);
+      if (window.voiceAssistant) {
+        const speech = (curLang === 'ta') ? (data.speech_text_ta || "அவசர எச்சரிக்கை அனுப்பப்பட்டது.") : (data.speech_text || "SOS sent.");
+        window.voiceAssistant.speak(speech, curLang);
+      }
       startCooldownTimer(15);
-
     } catch (err) {
       isSending = false;
+      if (isRouteAlert) offRouteAlertDispatched = false;
       setButtonState('failure', '✗', 'SOS', 'FAILED');
-      titleEl.textContent = "Emergency Alert Failed";
-      badgeEl.textContent = "FAILURE";
-      badgeEl.style.background = "#dc2626";
-      badgeEl.style.color = "#ffffff";
-      speechEl.textContent = "Your emergency alert could not be sent. Please try again.";
-      if (window.voiceAssistant) {
-        const failMsg = (curLang === 'ta')
-          ? "உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
-          : "Your emergency alert could not be sent. Please try again.";
-        window.voiceAssistant.speak(failMsg, curLang);
-      }
       startCooldownTimer(5);
-    }
-  }
-
-  function handleDispatchResponse(data, isHttpOk) {
-    const titleEl = document.getElementById('sosTitle');
-    const badgeEl = document.getElementById('sosBadge');
-    const speechEl = document.getElementById('sosSpeechText');
-    const mockBanner = document.getElementById('mockModeBanner');
-    const smsPill = document.getElementById('smsPill');
-    const smsDetail = document.getElementById('smsDetail');
-
-    const isMock = Boolean(data.is_mock);
-    const overallSent = Boolean(data.success);
-    const deliveryState = data.delivery_state || (overallSent ? "API_ACCEPTED" : "FAILED");
-    const batchId = data.sms_batch_id || "N/A";
-    const recipient = data.recipient_masked || "Configured Contact";
-
-    if (mockBanner) {
-      mockBanner.style.display = isMock ? 'flex' : 'none';
-    }
-
-    if (smsPill && smsDetail) {
-      if (deliveryState === "GATEWAY_OFFLINE") {
-        smsPill.className = "channel-pill failed";
-        smsPill.textContent = "GATEWAY OFFLINE";
-        smsDetail.innerHTML = `<strong>Status:</strong> Android SMS Gateway Offline<br><strong>Batch ID:</strong> ${batchId}<br><strong>Note:</strong> ${data.error || 'Alert queued or not confirmed by phone.'}`;
-      } else if (overallSent) {
-        smsPill.className = isMock ? "channel-pill simulated" : "channel-pill success";
-        smsPill.textContent = isMock ? `MOCK (${deliveryState})` : deliveryState;
-        smsDetail.innerHTML = `<strong>Gateway:</strong> ${data.provider || 'TextBee'}<br><strong>State:</strong> ${deliveryState}<br><strong>Batch ID:</strong> ${batchId}<br><strong>Recipient:</strong> ${recipient}`;
-      } else {
-        smsPill.className = "channel-pill failed";
-        smsPill.textContent = "✗ FAILED";
-        smsDetail.innerHTML = `<strong>Provider Error:</strong> ${data.error || 'Failed to dispatch SMS'}`;
-      }
-    }
-
-    if (deliveryState === "GATEWAY_OFFLINE") {
-      setButtonState('failure', '⚠️', 'SOS', 'OFFLINE');
-      titleEl.textContent = "⚠️ Gateway Offline";
-      badgeEl.textContent = "OFFLINE";
-      badgeEl.style.background = "#d97706";
-      badgeEl.style.color = "#ffffff";
-      speechEl.innerHTML = `<span style="color: #b45309; font-weight: 800;">Emergency SMS gateway is offline. Your alert could not be confirmed.</span>`;
-    } else if (overallSent) {
-      const stateLabel = deliveryState === "SMS_DELIVERED" ? "SMS DELIVERED" : (deliveryState === "SMS_SENT" ? "SMS SENT" : "API ACCEPTED");
-      setButtonState('success', '✓', 'SOS', isMock ? 'MOCK OK' : stateLabel);
-      titleEl.innerHTML = isMock ? `✓ [MOCK] ${stateLabel}` : `✓ ${stateLabel}`;
-      badgeEl.textContent = isMock ? "SIMULATED" : stateLabel;
-      badgeEl.style.background = isMock ? "#f59e0b" : "#10b981";
-      badgeEl.style.color = "#ffffff";
-      speechEl.innerHTML = isMock
-        ? `<span style="color: #b45309; font-weight: 800;">[MOCK SIMULATION] TextBee SMS payload accepted (${deliveryState}) for ${recipient}.</span>`
-        : `<span style="color: #047857; font-weight: 800;">Emergency alert status: ${stateLabel} for ${recipient}.</span>`;
-    } else {
-      setButtonState('failure', '✗', 'SOS', 'FAILURE');
-      titleEl.textContent = "Emergency Alert Failed";
-      badgeEl.textContent = "FAILURE";
-      badgeEl.style.background = "#dc2626";
-      badgeEl.style.color = "#ffffff";
-      speechEl.innerHTML = `<span style="color: #dc2626; font-weight: 800;">${data.error || 'Your emergency alert could not be sent. Please try again.'}</span>`;
-    }
-
-    if (window.voiceAssistant) {
-      const curLang = window.voiceAssistant.currentLanguage || 'en';
-      let speech = "";
-      if (deliveryState === "GATEWAY_OFFLINE") {
-        speech = (curLang === 'ta')
-          ? (data.speech_text_ta || "அவசர எஸ்எம்எஸ் சாதனம் ஆஃப்லைனில் உள்ளது. உங்கள் எச்சரிக்கையை உறுதிப்படுத்த முடியவில்லை.")
-          : (data.speech_text || "Emergency SMS gateway is offline. Your alert could not be confirmed.");
-      } else if (overallSent) {
-        speech = (curLang === 'ta')
-          ? (data.speech_text_ta || "உங்கள் அவசர எச்சரிக்கை வெற்றிகரமாக அனுப்பப்பட்டது.")
-          : (data.speech_text || "Your emergency alert has been sent successfully.");
-      } else {
-        speech = (curLang === 'ta')
-          ? (data.speech_text_ta || "உங்கள் அவசர எச்சரிக்கையை அனுப்ப முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.")
-          : (data.speech_text || "Your emergency alert could not be sent. Please try again.");
-      }
-      window.voiceAssistant.speak(speech, curLang);
     }
   }
 
@@ -819,10 +904,7 @@ This is an automated emergency alert.</pre>
     const btnIcon = document.getElementById('sosBtnIcon');
     const btnLabel = document.getElementById('sosBtnLabel');
     const btnSub = document.getElementById('sosBtnSub');
-
-    if (mainBtn) {
-      mainBtn.className = `giant-sos-circle state-${stateClass}`;
-    }
+    if (mainBtn) mainBtn.className = `giant-sos-circle state-${stateClass}`;
     if (btnIcon) btnIcon.textContent = icon;
     if (btnLabel) btnLabel.textContent = label;
     if (btnSub) btnSub.textContent = sub;
@@ -831,32 +913,22 @@ This is an automated emergency alert.</pre>
   function startCooldownTimer(seconds) {
     cooldownRemaining = seconds;
     if (cooldownTimer) clearInterval(cooldownTimer);
-
     const btnSub = document.getElementById('sosBtnSub');
-
     cooldownTimer = setInterval(() => {
       cooldownRemaining -= 1;
       if (cooldownRemaining > 0) {
-        if (btnSub && !isSending) {
-          btnSub.textContent = `WAIT ${cooldownRemaining}s`;
-        }
+        if (btnSub && !isSending) btnSub.textContent = `${cooldownRemaining}s`;
       } else {
         clearInterval(cooldownTimer);
         cooldownTimer = null;
         cooldownRemaining = 0;
-        setButtonState('ready', '🚨', 'SOS', 'EMERGENCY');
+        setButtonState('ready', '🚨', 'SOS', 'HELP');
       }
     }, 1000);
   }
 
   function announceCooldown(seconds) {
-    if (window.voiceAssistant) {
-      const lang = window.voiceAssistant.currentLanguage || 'ta';
-      const msg = (lang === 'ta')
-        ? `தயவுசெய்து ${seconds} வினாடிகள் காத்திருக்கவும்.`
-        : `Please wait ${seconds} seconds before triggering SOS again.`;
-      window.voiceAssistant.speak(msg, lang);
-    }
+    if (window.voiceAssistant) window.voiceAssistant.speak(`Wait ${seconds} seconds.`);
   }
 </script>
 {% endblock %}

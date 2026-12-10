@@ -35,27 +35,34 @@ YOLO_V5_PATH = os.path.join(MODELS_DIR, "yolov5m.onnx")
 if not os.path.exists(YOLO_V5_PATH):
     YOLO_V5_PATH = os.path.join(BASE_DIR, "yolov5m.onnx")
 
-# Load YOLO network
+# Load YOLO & RapidOCR networks (skipped in LOW_MEMORY_MODE e.g. Render 512MB free tier)
 CURRENCY_YOLO_NET = None
-CURRENCY_CLASSES = ['10', '100', '20', '200', '2000', '50', '500']
-try:
-    if os.path.exists(CURRENCY_YOLO_PATH):
-        CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(CURRENCY_YOLO_PATH)
-        print("[Ensemble] YOLOv8 Indian Banknote model loaded successfully.")
-    elif os.path.exists(YOLO_V5_PATH):
-        CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_V5_PATH)
-        print("[Ensemble] YOLOv5m model loaded as fallback.")
-except Exception as e:
-    print(f"[Ensemble] YOLO load notice: {e}")
-
-# Load PaddleOCR (RapidOCR ONNX)
 RAPID_OCR_INSTANCE = None
-try:
-    from rapidocr_onnxruntime import RapidOCR
-    RAPID_OCR_INSTANCE = RapidOCR()
-    print("[Ensemble] PaddleOCR (RapidOCR PP-OCRv4) loaded successfully.")
-except Exception as e:
-    print(f"[Ensemble] RapidOCR load notice: {e}")
+CURRENCY_CLASSES = ['10', '100', '20', '200', '2000', '50', '500']
+_LOW_MEMORY_MODE = (
+    os.getenv("LOW_MEMORY_MODE", "").lower() in ("1", "true", "yes")
+    or os.getenv("RENDER", "").lower() == "true"
+)
+
+if not _LOW_MEMORY_MODE:
+    try:
+        if os.path.exists(CURRENCY_YOLO_PATH):
+            CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(CURRENCY_YOLO_PATH)
+            print("[Ensemble] YOLOv8 Indian Banknote model loaded successfully.")
+        elif os.path.exists(YOLO_V5_PATH):
+            CURRENCY_YOLO_NET = cv2.dnn.readNetFromONNX(YOLO_V5_PATH)
+            print("[Ensemble] YOLOv5m model loaded as fallback.")
+    except Exception as e:
+        print(f"[Ensemble] YOLO load notice: {e}")
+
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+        RAPID_OCR_INSTANCE = RapidOCR()
+        print("[Ensemble] PaddleOCR (RapidOCR PP-OCRv4) loaded successfully.")
+    except Exception as e:
+        print(f"[Ensemble] RapidOCR load notice: {e}")
+else:
+    print("[Ensemble] LOW_MEMORY_MODE active — skipping duplicate local ONNX/OCR weights.")
 
 # Banknote Metadata Profiles
 CURRENCY_PROFILES = {
@@ -387,8 +394,8 @@ def run_module_3_gemini_vision(img: np.ndarray, yolo_hint: Optional[str] = None)
     identifying exact Indian banknote/coin denominations or non-currency objects.
     """
     try:
-        from ai_engine.gemini_currency_recognition import get_gemini_currency_service
-        gemini_svc = get_gemini_currency_service()
+        from ai_engine.xgt_currency_vision import get_xgt_currency_vision_service
+        gemini_svc = get_xgt_currency_vision_service()
         if gemini_svc.is_configured():
             res = gemini_svc.recognize_currency(img)
             if res.get("success"):
@@ -758,8 +765,8 @@ def analyze_currency_ensemble_6_modules(img: np.ndarray, lang: str = "ta") -> Di
     # -------------------------------------------------------------
     gemini_res = None
     try:
-        from ai_engine.gemini_currency_recognition import get_gemini_currency_service
-        gemini_svc = get_gemini_currency_service()
+        from ai_engine.xgt_currency_vision import get_xgt_currency_vision_service
+        gemini_svc = get_xgt_currency_vision_service()
         if gemini_svc.is_configured():
             gemini_res = gemini_svc.recognize_currency(img, lang=lang)
     except Exception as g_err:

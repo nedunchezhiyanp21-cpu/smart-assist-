@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Payment - Smart Assist{% endblock %}
+
+{% block content %}
+<div class="pay-shell" id="payShell" data-pay-theme="light">
+
+  <!-- Clean Top Header -->
+  <header class="pay-topbar">
+    <a href="/" class="pay-btn-back" data-i18n="back_home" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="pay-title-wrap">
+      <h1 class="pay-page-heading" data-i18n="pay_page_title">💳 Smart Pay</h1>
+    </div>
+    <div class="pay-top-controls">
+      <button type="button" id="payThemeToggleBtn" class="pay-icon-btn" onclick="togglePayTheme()" title="Theme" aria-label="Toggle dark and light theme">🌙</button>
+      <button type="button" class="pay-icon-btn" onclick="checkPaymentStatusSpeech()" data-i18n-aria="pay_check_status_btn" title="Check Status" aria-label="Check Payment Status">🔊</button>
+    </div>
+  </header>
+
+  <!-- Mobile View Switcher Tabs (Hidden on wide PC where 2-col layout displays) -->
+  <nav class="pay-mobile-tabs" aria-label="Payment Sections">
+    <button type="button" class="pay-tab-btn active" data-tab="send" onclick="switchPayTab('send')" data-i18n="pay_tab_send">💸 Pay</button>
+    <button type="button" class="pay-tab-btn" data-tab="qr" onclick="switchPayTab('qr')" data-i18n="pay_tab_qr">📷 Scan QR</button>
+    <button type="button" class="pay-tab-btn" data-tab="more" onclick="switchPayTab('more')" data-i18n="pay_tab_more">⠃ Keypad &amp; History</button>
+  </nav>
+
+  <!-- Responsive Workspace Grid -->
+  <div class="pay-workspace">
+
+    <!-- LEFT COLUMN: Clean GPay/PhonePe-Inspired Send + Contacts -->
+    <section class="pay-card pay-col-send active-tab" id="tabSectionSend" aria-labelledby="sendMoneyHeading">
+      <div class="card-head-row">
+        <h2 id="sendMoneyHeading" data-i18n="pay_send_heading">💸 Send Money</h2>
+        <button type="button" class="pay-mini-btn" onclick="smartPayOpenQRScanner(true)" data-i18n="pay_quick_scan_qr">📷 QR</button>
+      </div>
+
+      <!-- Selected Recipient Card -->
+      <div id="selectedRecipientDisplay" class="selected-recipient-box" aria-live="polite">
+        <span class="empty-rec" data-i18n="pay_no_recipient">Tap a contact or scan QR</span>
+      </div>
+
+      <!-- Large Centered Amount Input -->
+      <div class="amount-hero-box">
+        <label for="payAmountInput" class="sr-only" data-i18n="pay_enter_amount">Amount</label>
+        <div class="amount-hero-row">
+          <span class="rupee-hero">₹</span>
+          <input type="number" id="payAmountInput" min="1" max="100000" step="1" placeholder="0"
+                 oninput="onPayAmountInputChange(this.value)"
+                 aria-label="Payment amount in rupees">
+        </div>
+        <div class="amount-chips-row">
+          <button type="button" class="amt-chip" data-amt="100" onclick="smartPaySetAmount(100)">₹100</button>
+          <button type="button" class="amt-chip" data-amt="200" onclick="smartPaySetAmount(200)">₹200</button>
+          <button type="button" class="amt-chip" data-amt="500" onclick="smartPaySetAmount(500)">₹500</button>
+          <button type="button" class="amt-chip" data-amt="1000" onclick="smartPaySetAmount(1000)">₹1,000</button>
+        </div>
+        <div class="amount-dropdown-row">
+          <select id="payAmountPresetSelect" class="amt-preset-select" onchange="smartPayPresetDropdownChange(this.value)" aria-label="Select Rupee amount preset">
+            <option value="">₹ Select Rupees Amount</option>
+            <option value="50">₹50</option>
+            <option value="100">₹100</option>
+            <option value="200">₹200</option>
+            <option value="500">₹500</option>
+            <option value="1000">₹1,000</option>
+            <option value="2000">₹2,000</option>
+            <option value="5000">₹5,000</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Compact Method + Primary Pay CTA -->
+      <div class="pay-action-row">
+        <select id="payMethodSelect" onchange="setPaymentMethod(this.value)" aria-label="Payment method">
+          <option value="Official UPI Provider Handoff">UPI App (Protected PIN)</option>
+          <option value="Approved Web Checkout">Web Checkout</option>
+        </select>
+        <button type="button" class="pay-primary-btn" id="btnReviewPay" onclick="openPaymentConfirmation(false)" data-i18n="pay_review_btn">
+          Pay Now ▶
+        </button>
+      </div>
+
+      <!-- 10 Predefined Contacts (Compact Avatar Cards) -->
+      <div class="contacts-section">
+        <div class="card-head-row" style="margin-top: 12px;">
+          <h3 data-i18n="pay_contacts_heading">👥 Contacts</h3>
+          <input type="search" id="contactSearchInput" class="contact-search-input"
+                 placeholder="Search..." oninput="filterContactsList(this.value)"
+                 aria-label="Filter saved contacts">
+        </div>
+        <div class="contacts-grid" id="contactsGrid" role="list" aria-label="Saved contacts"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Clean Tabbed Tools (QR Scanner / Keypad & History) -->
+    <div class="pay-col-tools">
+
+      <!-- Desktop Right Switcher -->
+      <div class="desktop-tool-tabs" role="tablist" aria-label="Right panel tools">
+        <button type="button" class="dtool-btn active" id="dtoolQr" onclick="switchRightTool('qr')" data-i18n="pay_qr_heading">📷 QR Scanner</button>
+        <button type="button" class="dtool-btn" id="dtoolTx" onclick="switchRightTool('tx')" data-i18n="pay_recent_heading">🧾 Activity</button>
+        <button type="button" class="dtool-btn" id="dtoolHw" onclick="switchRightTool('hw')" data-i18n="pay_braille_heading">⠃ Braille HID</button>
+      </div>
+
+      <!-- QR Code Scanner Panel -->
+      <section class="pay-card tool-panel active" id="qrScannerSection" aria-labelledby="qrHeading">
+        <div class="card-head-row">
+          <h2 id="qrHeading" data-i18n="pay_qr_heading">📷 QR Scanner</h2>
+          <span class="qr-status-txt" id="qrScanResultText" data-i18n="pay_qr_ready">Ready</span>
+        </div>
+
+        <div class="qr-viewport-wrap">
+          <video id="qrCameraFeed" class="qr-video" playsinline autoplay muted></video>
+          <canvas id="qrSnapshotCanvas" style="display: none;"></canvas>
+          <div class="qr-reticle" aria-hidden="true"></div>
+          <div id="cameraStartOverlay" class="qr-overlay" style="display: flex;">
+            <span data-i18n="pay_qr_tap_open">Tap Camera or say "Scan QR"</span>
+          </div>
+        </div>
+
+        <div class="qr-controls-grid">
+          <button type="button" class="pay-sec-btn" onclick="smartPayOpenQRScanner(false)" data-i18n="pay_open_cam_btn">📸 Camera</button>
+          <button type="button" class="pay-primary-btn sm" id="captureActionBtn" onclick="captureAndDecodeQR()" data-i18n="pay_capture_qr_btn">🔍 Scan</button>
+          <button type="button" class="pay-sec-btn" onclick="document.getElementById('qrImageUploadInput').click()" data-i18n="pay_upload_qr_btn">🖼️ Upload</button>
+          <button type="button" class="pay-sec-btn" onclick="testSampleQRCode()" data-i18n="pay_sample_qr_btn">🧪 Sample</button>
+          <input type="file" id="qrImageUploadInput" accept="image/*" capture="environment" style="display: none;" onchange="handleQRFileUpload(event)">
+        </div>
+
+        <div id="qrDecodedCard" class="qr-decoded-card" style="display: none;" aria-live="polite">
+          <div class="qr-rec-row">
+            <div>
+              <strong id="qrRecName">Merchant</strong>
+              <div id="qrRecId" class="tx-id-sub">merchant@smartpay</div>
+            </div>
+            <div class="qr-rec-amt" id="qrRecAmt">₹0</div>
+          </div>
+          <button type="button" class="pay-primary-btn sm" style="margin-top:8px; width:100%;" onclick="confirmScannedQRRecipient()" data-i18n="pay_confirm_qr_btn">
+            ✓ Select Recipient
+          </button>
+        </div>
+      </section>
+
+      <!-- Recent Transactions Panel -->
+      <section class="pay-card tool-panel" id="recentTxSection" aria-labelledby="recentTxHeading">
+        <div class="card-head-row">
+          <h2 id="recentTxHeading" data-i18n="pay_recent_heading">🧾 Activity</h2>
+        </div>
+        <div id="recentTxList" class="tx-list"></div>
+      </section>
+
+      <!-- Braille Hardware Keypad Panel (ESP32-S3) -->
+      <section class="pay-card tool-panel" id="brailleKeypadSection" aria-labelledby="brailleHeading">
+        <div class="card-head-row">
+          <h2 id="brailleHeading" data-i18n="pay_braille_heading">⠃ Braille Keypad</h2>
+          <button type="button" class="pay-mini-btn" onclick="connectBrailleKeypadBLE()" data-i18n="pay_connect_ble_btn">🔗 BLE</button>
+        </div>
+
+        <div class="security-pin-notice" role="note" data-i18n="pay_pin_security_note">
+          🔒 PIN enters only in official provider app via BLE HID — never stored here.
+        </div>
+
+        <div class="braille-status-row">
+          <span id="brailleConnStatus" class="braille-pill">ESP32-S3 HID Ready</span>
+          <span id="brailleFeedbackPill" class="braille-pill subtle">Standby</span>
+        </div>
+
+        <div class="braille-dots-grid" id="brailleDotsGrid" aria-label="Braille tactile digit layout 0 to 9"></div>
+
+        <div class="braille-action-bar">
+          <button type="button" class="pay-sec-btn" onclick="triggerBrailleHardwareAction('clear')" data-i18n="pay_hw_clear">⌫ Clear</button>
+          <button type="button" class="pay-danger-btn sm" onclick="triggerBrailleHardwareAction('cancel')" data-i18n="pay_hw_cancel">✕ Cancel</button>
+          <button type="button" class="pay-primary-btn sm" onclick="triggerBrailleHardwareAction('confirm')" data-i18n="pay_hw_confirm">✓ Confirm</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Clean Confirmation Modal (Zero Custom PIN Field!) -->
+<div id="paymentConfirmModal" class="pay-confirm-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confModalTitle">
+  <div class="pay-confirm-card">
+    <h2 id="confModalTitle" data-i18n="pay_conf_title">🛡️ Confirm Payment</h2>
+    <p class="conf-sec-sub" data-i18n="pay_conf_subtitle">Verify details before opening protected provider PIN.</p>
+
+    <div class="conf-summary-box">
+      <div class="conf-row"><span data-i18n="pay_conf_recipient">Recipient</span><strong id="confRecipientName">-</strong></div>
+      <div class="conf-row"><span data-i18n="pay_conf_id">Payment ID</span><strong id="confRecipientId">-</strong></div>
+      <div class="conf-row"><span data-i18n="pay_conf_amt">Amount</span><strong id="confAmount" class="conf-amt-big">₹0</strong></div>
+      <div class="conf-row"><span data-i18n="pay_conf_method">Method</span><strong id="confMethod">-</strong></div>
+      <div class="conf-row"><span data-i18n="pay_conf_summary">Summary</span><strong id="confSummaryText">-</strong></div>
+    </div>
+
+    <div class="conf-provider-note" data-i18n="pay_conf_pin_handoff">
+      🔐 Enter PIN via Braille keypad inside official provider prompt.
+    </div>
+
+    <div class="conf-actions-row">
+      <button type="button" class="pay-danger-btn" onclick="cancelPendingPayment()" data-i18n="pay_cancel_btn">✕ Cancel</button>
+      <button type="button" class="pay-primary-btn" id="btnConfirmAuthorize" onclick="authorizeConfirmedPayment('PHYSICAL_OR_BUTTON_CONFIRM')" data-i18n="pay_confirm_auth_btn">
+        ✓ Confirm &amp; Pay
+      </button>
+    </div>
+
+    <div style="text-align: center; margin-top: 10px;">
+      <a id="officialUpiLaunchLink" href="#" class="pay-mini-btn" style="text-decoration:none;" data-i18n="pay_open_upi_app">
+        📱 Open UPI App
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
+  }
+
+  .pay-shell {
+    --pay-card: #ffffff;
+    --pay-text: #0f172a;
+    --pay-sub: #475569;
+    --pay-border: rgba(203, 213, 225, 0.9);
+    --pay-input-bg: #f8fafc;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+    border-radius: 22px;
+    padding: 12px;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    color: var(--pay-text);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pay-shell[data-pay-theme="dark"] {
+    --pay-card: #111827;
+    --pay-text: #f8fafc;
+    --pay-sub: #cbd5e1;
+    --pay-border: rgba(56, 189, 248, 0.28);
+    --pay-input-bg: #1e293b;
+    background: rgba(9, 14, 26, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 22px;
+    padding: 12px;
+  }
+
+  .pay-shell button:focus-visible,
+  .pay-shell input:focus-visible,
+  .pay-shell select:focus-visible,
+  .pay-shell a:focus-visible {
+    outline: 3px solid #f59e0b !important;
+    outline-offset: 2px;
+  }
+
+  /* Header */
+  .pay-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pay-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pay-page-heading {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .provider-chip {
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .provider-chip.demo { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+  .provider-chip.live { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+
+  .pay-top-controls { display: flex; gap: 6px; }
+  .pay-btn-back, .pay-icon-btn, .pay-mini-btn {
+    text-decoration: none;
+    background: var(--pay-card);
+    color: var(--pay-text);
+    border: 1.5px solid var(--pay-border);
+    border-radius: 12px;
+    padding: 6px 11px;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pay-icon-btn { width: 40px; padding: 0; font-size: 1.05rem; }
+
+  /* Live Status Strip */
+  .pay-status-bar {
+    background: var(--pay-card);
+    border: 1.5px solid var(--pay-border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pay-voice-chip {
+    display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 800;
+  }
+  .voice-dot-live {
+    width: 9px; height: 9px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;
+  }
+  .pay-status-group { display: flex; align-items: center; gap: 8px; }
+  .pay-status-pill {
+    background: #2563eb; color: #fff; font-size: 0.7rem; font-weight: 900; padding: 3px 9px; border-radius: 999px;
+  }
+  .pay-status-pill.success { background: #059669; }
+  .pay-status-pill.cancelled { background: #dc2626; }
+  .pay-status-detail { font-size: 0.8rem; font-weight: 700; color: var(--pay-sub); }
+
+  /* Mobile Segmented Tabs */
+  .pay-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--pay-card);
+    padding: 5px;
+    border-radius: 16px;
+    border: 1.5px solid var(--pay-border);
+  }
+  .pay-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--pay-text);
+    font-weight: 800;
+    font-size: 0.82rem;
+    padding: 9px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pay-tab-btn.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  }
+
+  /* Desktop Tool Switcher */
+  .desktop-tool-tabs { display: none; }
+
+  /* Workspace Grid */
+  .pay-workspace {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Mobile Tab Visibility */
+  @media (max-width: 899px) {
+    .pay-col-send { display: none; }
+    .pay-col-send.active-tab { display: block; }
+    .pay-col-tools { display: flex; flex-direction: column; gap: 10px; }
+    .tool-panel { display: none; }
+    .tool-panel.mobile-active { display: block; }
+  }
+
+  /* PC Widescreen Responsive Layout */
+  @media (min-width: 900px) {
+    .pay-mobile-tabs { display: none; }
+    .pay-workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .pay-col-send { display: block !important; }
+    .pay-col-tools { display: flex; flex-direction: column; gap: 10px; }
+    .desktop-tool-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--pay-card);
+      padding: 5px;
+      border-radius: 16px;
+      border: 1.5px solid var(--pay-border);
+    }
+    .dtool-btn {
+      border: none;
+      background: transparent;
+      color: var(--pay-text);
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 9px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    .dtool-btn.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+    }
+    .tool-panel { display: none; }
+    .tool-panel.active { display: block; }
+  }
+
+  .pay-card {
+    background: var(--pay-card);
+    border: 1.5px solid var(--pay-border);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+
+  .card-head-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  }
+  .card-head-row h2, .card-head-row h3 { margin: 0; font-size: 1.02rem; font-weight: 900; }
+
+  .selected-recipient-box {
+    border: 1.5px dashed var(--pay-border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: var(--pay-input-bg);
+  }
+  .sel-rec-row { display: flex; align-items: center; gap: 10px; }
+  .sel-rec-name { font-size: 1rem; font-weight: 900; }
+  .sel-rec-id { font-size: 0.78rem; color: var(--pay-sub); }
+
+  /* Hero Amount Entry (GPay style) */
+  .amount-hero-box {
+    background: var(--pay-input-bg);
+    border: 1.5px solid var(--pay-border);
+    border-radius: 18px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .amount-hero-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .rupee-hero { font-size: 2rem; font-weight: 900; color: #2563eb; }
+  #payAmountInput {
+    width: 150px;
+    border: none;
+    background: transparent;
+    color: var(--pay-text);
+    font-size: 2.3rem;
+    font-weight: 900;
+    text-align: center;
+    outline: none;
+  }
+  .amount-chips-row {
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .amt-chip {
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--pay-text);
+    border: 1.5px solid rgba(37, 99, 235, 0.3);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    min-height: 38px;
+  }
+  .amt-chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .amount-dropdown-row {
+    margin-top: 9px;
+    display: flex;
+    justify-content: center;
+  }
+  .amt-preset-select {
+    width: 100%;
+    max-width: 260px;
+    border-radius: 12px;
+    border: 1.5px solid var(--pay-border);
+    background: var(--pay-card);
+    color: var(--pay-text);
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    min-height: 40px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .amt-preset-select.joy-focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  }
+
+  .pay-action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #payMethodSelect {
+    border-radius: 14px;
+    border: 1.5px solid var(--pay-border);
+    background: var(--pay-input-bg);
+    color: var(--pay-text);
+    font-weight: 800;
+    font-size: 0.84rem;
+    padding: 0 10px;
+    min-height: 48px;
+  }
+
+  .pay-primary-btn {
+    min-height: 48px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    font-size: 0.98rem;
+    font-weight: 900;
+    cursor: pointer;
+    padding: 8px 14px;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+  }
+  .pay-primary-btn.sm, .pay-sec-btn, .pay-danger-btn.sm {
+    min-height: 42px; font-size: 0.82rem; padding: 6px 10px;
+  }
+  .pay-sec-btn {
+    border-radius: 12px;
+    border: 1.5px solid var(--pay-border);
+    background: var(--pay-input-bg);
+    color: var(--pay-text);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pay-danger-btn {
+    min-height: 48px; border-radius: 14px; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;
+  }
+
+  .contact-search-input {
+    border-radius: 10px;
+    border: 1.5px solid var(--pay-border);
+    background: var(--pay-input-bg);
+    color: var(--pay-text);
+    padding: 5px 10px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    max-width: 120px;
+  }
+
+  .contacts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  @media (min-width: 1024px) {
+    .contacts-grid { grid-template-columns: repeat(2, 1fr); max-height: 265px; }
+  }
+
+  .contact-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 14px;
+    border: 1.5px solid var(--pay-border);
+    background: var(--pay-input-bg);
+    color: var(--pay-text);
+    text-align: left;
+    cursor: pointer;
+    min-height: 54px;
+  }
+  .contact-card.selected { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22); }
+  .contact-avatar {
+    width: 34px; height: 34px; border-radius: 11px; color: #fff; font-weight: 900; font-size: 0.82rem;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .contact-meta { flex: 1 1 auto; min-width: 0; }
+  .contact-name { font-weight: 900; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contact-phone { font-size: 0.7rem; color: var(--pay-sub); }
+  .contact-vpa, .contact-select-pill { display: none; }
+
+  /* QR Section */
+  .qr-viewport-wrap {
+    position: relative;
+    height: 210px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0f081e;
+    margin-bottom: 10px;
+  }
+  .qr-video { width: 100%; height: 100%; object-fit: cover; }
+  .qr-reticle {
+    position: absolute; width: 140px; height: 140px; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    border: 2.5px dashed #38bdf8; border-radius: 16px; pointer-events: none;
+  }
+  .qr-overlay {
+    position: absolute; inset: 0; background: rgba(15,8,30,0.65); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.86rem; padding: 12px;
+  }
+  .qr-controls-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  @media (max-width: 440px) {
+    .qr-controls-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .qr-decoded-card {
+    margin-top: 10px; padding: 10px; border-radius: 14px; border: 1.5px solid #22c55e; background: rgba(34, 197, 94, 0.1);
+  }
+  .qr-rec-row { display: flex; justify-content: space-between; align-items: center; }
+  .qr-rec-amt { font-size: 1.15rem; font-weight: 900; color: #059669; }
+
+  /* Braille & Transactions */
+  .security-pin-notice {
+    background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981; border-radius: 10px;
+    padding: 7px 10px; font-size: 0.78rem; font-weight: 800; margin-bottom: 8px;
+  }
+  .braille-status-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .braille-pill { font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(147,51,234,0.12); }
+  .braille-dots-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .braille-cell-card {
+    border: 1px solid var(--pay-border); border-radius: 10px; padding: 5px 2px; text-align: center;
+    background: var(--pay-input-bg); display: flex; flex-direction: column; align-items: center;
+  }
+  .braille-glyph { font-size: 1.2rem; line-height: 1.1; }
+  .braille-num { font-size: 0.88rem; font-weight: 900; }
+  .braille-dots-lbl { font-size: 0.58rem; color: var(--pay-sub); }
+  .braille-action-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+  .tx-item {
+    display: flex; justify-content: space-between; align-items: center; padding: 9px 11px;
+    border-radius: 12px; border: 1px solid var(--pay-border); background: var(--pay-input-bg);
+  }
+  .tx-title { font-weight: 900; font-size: 0.86rem; }
+  .tx-id-sub, .tx-sub { font-size: 0.72rem; color: var(--pay-sub); }
+  .tx-right { text-align: right; }
+  .tx-amt { font-weight: 900; font-size: 0.94rem; }
+  .tx-badge { font-size: 0.64rem; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: #dbeafe; color: #1e40af; }
+  .tx-badge.cancelled { background: #fee2e2; color: #991b1b; }
+
+  /* Confirmation Modal */
+  .pay-confirm-modal {
+    position: fixed; inset: 0; background: rgba(15,8,30,0.75); backdrop-filter: blur(8px); z-index: 999999;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .pay-confirm-card {
+    background: #fff; color: #1e112a; border-radius: 24px; padding: 20px; max-width: 440px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .conf-sec-sub { font-size: 0.84rem; color: #4b5563; margin: 4px 0 10px 0; }
+  .conf-summary-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 10px 12px;
+    margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .conf-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+  .conf-amt-big { font-size: 1.25rem; color: #1d4ed8; font-weight: 900; }
+  .conf-provider-note {
+    background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; padding: 7px 10px;
+    font-size: 0.78rem; font-weight: 700; margin-bottom: 12px;
+  }
+  .conf-actions-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/smart_payment.js?v=5"></script>
+{% endblock %}

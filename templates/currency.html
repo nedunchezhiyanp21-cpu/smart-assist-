@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}AI Currency Recognition{% endblock %}
+{% block title %}Currency Recognition - Smart Assist{% endblock %}
 
 {% block content %}
 <div class="currency-page-layout">
 
   <!-- Compact Top Bar -->
   <div class="sub-header-bar">
-    <a href="/" class="btn-back" aria-label="Back to Main Menu">◀ Home</a>
-    <div class="sub-title">💵 Currency Recognition</div>
+    <a href="/" class="btn-back" data-i18n="back_home" aria-label="Back to Main Menu">◀ Home</a>
+    <div class="sub-title" data-i18n="currency_page_title">💵 Currency Recognition</div>
     <button class="btn-replay" onclick="speakCurrentResult()" title="Replay voice announcement" aria-label="Replay Voice">🔊</button>
   </div>
 
@@ -23,8 +23,8 @@
       <div class="lens-glow-ring">
         <span class="lens-icon">📷</span>
       </div>
-      <div class="overlay-msg-title">Camera Inactive</div>
-      <button type="button" class="btn-big-camera-action" onclick="triggerMobileCamera(event)">
+      <div class="overlay-msg-title" data-i18n="camera_inactive">Camera Inactive</div>
+      <button type="button" class="btn-big-camera-action" data-i18n="open_camera" onclick="triggerMobileCamera(event)">
         📸 Open Camera
       </button>
     </div>
@@ -35,7 +35,7 @@
       <div class="scan-progress-box">
         <div class="scan-progress-status">
           <span class="scan-pulse-dot"></span>
-          <span class="scan-status-text" id="currencyScanStatusText">Scanning Banknote...</span>
+          <span class="scan-status-text" id="currencyScanStatusText" data-i18n="currency_scanning">Scanning Banknote...</span>
           <span class="scan-pct-number" id="currencyScanPctText">0%</span>
         </div>
         <div class="scan-bar-track">
@@ -51,8 +51,8 @@
   <!-- Clear Minimal Result Readout Box -->
   <div class="result-readout-card" id="resultCard" aria-live="polite">
     <div class="readout-top-row">
-      <div class="readout-denom" id="denominationText">Show Banknote</div>
-      <span class="confidence-pill" id="confidenceBadge">Ready</span>
+      <div class="readout-denom" id="denominationText" data-i18n="currency_default_status">Show Banknote</div>
+      <span class="confidence-pill" id="confidenceBadge" data-i18n="ready_badge">Ready</span>
     </div>
     <div class="readout-speech" id="subDetailsText" style="display: none;"></div>
     <!-- Multi-Currency Breakdown Chips -->
@@ -61,8 +61,8 @@
 
   <!-- Large Primary Action Buttons -->
   <div class="action-footer">
-    <button class="btn-primary-capture" id="captureActionBtn" onclick="handleMainActionClick()" aria-label="Scan Currency">
-      📸 Scan Currency / பணம் அறிதல்
+    <button class="btn-primary-capture" id="captureActionBtn" data-i18n="currency_btn_scan" onclick="handleMainActionClick()" aria-label="Scan Currency">
+      📸 Scan Currency
     </button>
   </div>
 
@@ -433,7 +433,7 @@
     .readout-speech { font-size: 0.88rem; }
     .btn-primary-capture { font-size: 1.02rem; min-height: 46px; }
   }
-  @media (max-width: 380px), (max-height: 680px) {
+  @media (max-width: 380px), (max-width: 899px) and (max-height: 680px) {
     .camera-viewport-card { max-height: 44vh; }
     .readout-denom { font-size: 1.15rem; }
     .readout-speech { font-size: 0.82rem; }
@@ -443,6 +443,55 @@
     .btn-replay { width: 28px; height: 28px; font-size: 0.85rem; }
     .lens-glow-ring { width: 40px; height: 40px; }
     .lens-icon { font-size: 1.2rem; }
+  }
+
+  /* Desktop / PC Widescreen 2-Column Layout */
+  @media (min-width: 900px) {
+    .currency-page-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px 20px;
+      align-items: stretch;
+    }
+    .currency-page-layout .sub-header-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .currency-page-layout .camera-viewport-card {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      max-height: none;
+      height: 100%;
+      min-height: 360px;
+    }
+    .currency-page-layout .result-readout-card {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 20px 22px;
+      justify-content: flex-start;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .currency-page-layout .readout-denom {
+      font-size: 1.85rem;
+    }
+    .currency-page-layout .readout-speech {
+      font-size: 1.08rem;
+    }
+    .currency-page-layout .action-footer {
+      grid-column: 2;
+      grid-row: 3;
+      padding-bottom: 0;
+    }
+    .currency-page-layout .btn-primary-capture {
+      min-height: 58px;
+      font-size: 1.15rem;
+    }
+    .currency-page-layout .btn-primary-capture:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(147, 51, 234, 0.45);
+    }
   }
 </style>
 {% endblock %}
@@ -482,44 +531,42 @@
     }
   });
 
-  // Dynamic language change handler (Double-tap anywhere on screen triggers this)
+  // Dynamic language change handler
   window.addEventListener('languagechange', (e) => {
     const lang = e.detail.lang;
     const speechEl = document.getElementById('subDetailsText');
+    updateUiForCameraState(cameraMgr && cameraMgr.isStreaming);
 
-    if (lastScanData && lastScanData.detected) {
-      let speechText = "";
-      if (lastScanData.audio && lastScanData.audio[lang]) {
-        speechText = lastScanData.audio[lang];
-      } else {
-        speechText = lastScanData.speech_text || (lang === 'ta' ? lastScanData.ta : lastScanData.en);
-      }
-      if (speechEl && speechText) {
-        speechEl.textContent = speechText;
-        lastSpokenText = speechText;
-      }
+    if (lastScanData) {
+      displayCurrencyScanResult(lastScanData, lang, false);
       setTimeout(() => {
-        if (window.voiceAssistant && speechText) {
-          window.voiceAssistant.speak(speechText, lang);
+        if (window.voiceAssistant && lastSpokenText) {
+          window.voiceAssistant.speak(lastSpokenText, lang);
         }
       }, 600);
     } else {
-      const prompt = lang === 'ta'
-        ? "ரூபாய் நோட்டு அறிதல் தயார். நோட்டை படம் பிடிக்க தட்டவும்."
-        : "Currency recognition ready. Tap to capture banknote.";
-      if (speechEl) speechEl.textContent = prompt;
+      const denomEl = document.getElementById('denominationText');
+      const badgeEl = document.getElementById('confidenceBadge');
+      if (denomEl) denomEl.textContent = window.t('currency_default_status', lang);
+      if (badgeEl) badgeEl.textContent = window.t('ready_badge', lang);
+      if (speechEl) {
+        speechEl.textContent = (lang === 'ta')
+          ? "ரூபாய் நோட்டு அறிதல் தயார். நோட்டை படம் பிடிக்க தட்டவும்."
+          : "Currency recognition ready. Tap to capture banknote.";
+      }
     }
   });
 
   function updateUiForCameraState(isStreaming) {
     const overlay = document.getElementById('cameraStartOverlay');
     const mainBtn = document.getElementById('captureActionBtn');
+    const lang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
     if (isStreaming) {
       if (overlay) overlay.style.display = 'none';
-      if (mainBtn) mainBtn.innerHTML = '📸 Capture Banknote';
+      if (mainBtn) mainBtn.textContent = window.t('currency_btn_capture', lang);
     } else {
       if (overlay) overlay.style.display = 'flex';
-      if (mainBtn) mainBtn.innerHTML = '📸 Open Camera / Take Photo';
+      if (mainBtn) mainBtn.textContent = window.t('open_camera_photo', lang);
     }
   }
 
@@ -579,7 +626,8 @@
 
       // Update button text to allow taking another photo
       const mainBtn = document.getElementById('captureActionBtn');
-      if (mainBtn) mainBtn.innerHTML = '🔄 Take Another Photo';
+      const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
+      if (mainBtn) mainBtn.textContent = window.t('take_another_photo', curLang);
 
       // Auto-analyze captured photo
       sendForAnalysis(base64Img);
@@ -693,68 +741,79 @@
 
       // Complete progress to 100% then reveal results and speak out loud
       await completeCurrencyScanProgress();
-
-      if (data.detected) {
-        if (data.is_multi) {
-          // Multiple Banknotes Detected & Calculated
-          if (denomEl) denomEl.textContent = `${data.symbol} Total (${data.note_count} Notes)`;
-          if (badgeEl) {
-            badgeEl.textContent = `💵 ${data.note_count} Notes`;
-            badgeEl.style.background = "rgba(147, 51, 234, 0.18)";
-            badgeEl.style.color = "#7e22ce";
-            badgeEl.style.border = "1.5px solid rgba(147, 51, 234, 0.4)";
-          }
-          if (multiRow && data.breakdown) {
-            multiRow.innerHTML = data.breakdown.map(b => 
-              `<span class="note-chip">💵 ${b.symbol} × <b>${b.count}</b> <span class="note-chip-sub">(= ₹${b.subtotal})</span></span>`
-            ).join('');
-            multiRow.style.display = 'flex';
-          }
-        } else {
-          // Single Banknote Detected
-          const denomName = data.symbol || `₹${data.denomination}`;
-          if (denomEl) denomEl.textContent = `${denomName} Note`;
-          if (badgeEl) {
-            badgeEl.textContent = `${data.confidence || 95}% Match`;
-            badgeEl.style.background = "rgba(16, 185, 129, 0.15)";
-            badgeEl.style.color = "#059669";
-            badgeEl.style.border = "1.5px solid rgba(16, 185, 129, 0.3)";
-          }
-          if (multiRow) multiRow.style.display = 'none';
-        }
-
-        const speechText = data.speech_text || (data.audio && (data.audio[curLang] || data.audio.en)) || data.en || "Currency recognized.";
-        if (speechEl) speechEl.textContent = speechText;
-        lastSpokenText = speechText;
-
-        if (window.voiceAssistant) {
-          window.voiceAssistant.speak(speechText, curLang);
-        }
-      } else {
-        if (denomEl) {
-          denomEl.textContent = data.non_currency_object ? data.non_currency_object : ((curLang === 'ta') ? "தெரியவில்லை" : "Not Recognized");
-        }
-        if (multiRow) multiRow.style.display = 'none';
-        if (badgeEl) {
-          badgeEl.textContent = data.non_currency_object ? ((curLang === 'ta') ? "பணம் அல்ல" : "Not Currency") : ((curLang === 'ta') ? "மறுபடி ஸ்கேன்" : "Scan Again");
-          badgeEl.style.background = "rgba(239, 68, 68, 0.15)";
-          badgeEl.style.color = "#dc2626";
-          badgeEl.style.border = "1.5px solid rgba(239, 68, 68, 0.3)";
-        }
-        const failText = data.speech_text || (data.audio && data.audio[curLang]) || data.ta || data.en || ((curLang === 'ta') ? "ரூபாய் நோட்டு தெளிவாக தெரியவில்லை. கேமராவிற்கு அருகில் காட்டவும்." : "No clear currency note detected. Please hold the banknote properly in front of the camera.");
-        if (speechEl) speechEl.textContent = failText;
-        lastSpokenText = failText;
-
-        if (window.voiceAssistant) {
-          window.voiceAssistant.speak(failText, curLang);
-        }
-      }
+      displayCurrencyScanResult(data, curLang, true);
     } catch (err) {
       resetCurrencyScanProgress();
       if (denomEl) denomEl.textContent = (curLang === 'ta') ? "இணைப்பு பிழை" : "Connection Error";
-      if (speechEl) speechEl.textContent = "Unable to connect to server.";
+      if (speechEl) speechEl.textContent = (curLang === 'ta') ? "சர்வருடன் இணைக்க முடியவில்லை." : "Unable to connect to server.";
     } finally {
       isAnalyzing = false;
+    }
+  }
+
+  function displayCurrencyScanResult(data, curLang, shouldSpeak = true) {
+    const denomEl = document.getElementById('denominationText');
+    const badgeEl = document.getElementById('confidenceBadge');
+    const speechEl = document.getElementById('subDetailsText');
+    const multiRow = document.getElementById('multiBreakdownRow');
+    const isTa = (curLang === 'ta');
+
+    if (data.detected) {
+      if (data.is_multi) {
+        if (denomEl) {
+          denomEl.textContent = isTa
+            ? `${data.symbol} மொத்தம் (${data.note_count} நோட்டுகள்)`
+            : `${data.symbol} Total (${data.note_count} Notes)`;
+        }
+        if (badgeEl) {
+          badgeEl.textContent = isTa ? `💵 ${data.note_count} நோட்டுகள்` : `💵 ${data.note_count} Notes`;
+          badgeEl.style.background = "rgba(147, 51, 234, 0.18)";
+          badgeEl.style.color = "#7e22ce";
+          badgeEl.style.border = "1.5px solid rgba(147, 51, 234, 0.4)";
+        }
+        if (multiRow && data.breakdown) {
+          multiRow.innerHTML = data.breakdown.map(b =>
+            `<span class="note-chip">💵 ${b.symbol} × <b>${b.count}</b> <span class="note-chip-sub">(= ₹${b.subtotal})</span></span>`
+          ).join('');
+          multiRow.style.display = 'flex';
+        }
+      } else {
+        const denomName = data.symbol || `₹${data.denomination}`;
+        if (denomEl) denomEl.textContent = isTa ? `${denomName} நோட்டு` : `${denomName} Note`;
+        if (badgeEl) {
+          badgeEl.textContent = isTa ? `${data.confidence || 95}% பொருத்தம்` : `${data.confidence || 95}% Match`;
+          badgeEl.style.background = "rgba(16, 185, 129, 0.15)";
+          badgeEl.style.color = "#059669";
+          badgeEl.style.border = "1.5px solid rgba(16, 185, 129, 0.3)";
+        }
+        if (multiRow) multiRow.style.display = 'none';
+      }
+
+      const speechText = (data.audio && data.audio[curLang]) || (isTa ? data.ta : data.en) || data.speech_text || (isTa ? "ரூபாய் நோட்டு கண்டறியப்பட்டது." : "Currency recognized.");
+      if (speechEl) speechEl.textContent = speechText;
+      lastSpokenText = speechText;
+
+      if (shouldSpeak && window.voiceAssistant) {
+        window.voiceAssistant.speak(speechText, curLang);
+      }
+    } else {
+      if (denomEl) {
+        denomEl.textContent = data.non_currency_object ? data.non_currency_object : (isTa ? "தெரியவில்லை" : "Not Recognized");
+      }
+      if (multiRow) multiRow.style.display = 'none';
+      if (badgeEl) {
+        badgeEl.textContent = data.non_currency_object ? (isTa ? "பணம் அல்ல" : "Not Currency") : (isTa ? "மறுபடி ஸ்கேன்" : "Scan Again");
+        badgeEl.style.background = "rgba(239, 68, 68, 0.15)";
+        badgeEl.style.color = "#dc2626";
+        badgeEl.style.border = "1.5px solid rgba(239, 68, 68, 0.3)";
+      }
+      const failText = (data.audio && data.audio[curLang]) || (isTa ? data.ta : data.en) || data.speech_text || (isTa ? "ரூபாய் நோட்டு தெளிவாக தெரியவில்லை. கேமராவிற்கு அருகில் காட்டவும்." : "No clear currency note detected. Please hold the banknote properly in front of the camera.");
+      if (speechEl) speechEl.textContent = failText;
+      lastSpokenText = failText;
+
+      if (shouldSpeak && window.voiceAssistant) {
+        window.voiceAssistant.speak(failText, curLang);
+      }
     }
   }
 
@@ -762,7 +821,7 @@
     if (!window.voiceAssistant) return;
     window.voiceAssistant.unlockAudio();
     const curLang = (window.voiceAssistant && window.voiceAssistant.currentLanguage) || 'en';
-    const text = lastSpokenText || (curLang === 'ta' ? "ரூபாய் நோட்டை கேமராவில் காட்டி Scan Banknote அழுத்தவும்." : "Point camera at a banknote and tap Scan Banknote.");
+    const text = lastSpokenText || (curLang === 'ta' ? "ரூபாய் நோட்டை கேமராவில் காட்டி பணம் அறிதல் பொத்தானை அழுத்தவும்." : "Point camera at a banknote and tap Capture Banknote.");
     window.voiceAssistant.speak(text, curLang);
   }
 

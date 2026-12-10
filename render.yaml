@@ -1,7 +1,20 @@
 services:
   - type: web
-    name: smart-currency-assistant
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python app.py
+    name: smart-assist-backend
+    env: docker
+    dockerfilePath: ./Dockerfile
     plan: free
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: LOW_MEMORY_MODE
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: SOS_MOCK_MODE
+        value: "true"
