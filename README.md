@@ -20,7 +20,7 @@ An accessible, in-house engineered assistive Web Application and Progressive Web
 ```text
 smart_currency_web/
 │
-├── ai_engine/                       # [XGroupOfTech Backend Processing Modules]
+├── core_engine/                       # [XGroupOfTech Backend Processing Modules]
 │   ├── __init__.py                  # Clean interface exports for XGroupOfTech engine modules
 │   ├── camera_processor.py          # Frame Engine: Base64 decoding, blur scoring, CLAHE contrast
 │   ├── currency_detector.py         # Currency Detector: Multi-angle ONNX banknote detection & cash counter
@@ -78,13 +78,13 @@ smart_currency_web/
   - **WebRTC Camera Engine (`camera.js`):** Connects to rear device camera via `navigator.mediaDevices.getUserMedia` with automatic mobile camera fallback and JPEG frame compression.
   - **Voice Command & Acoustic Control (`speech.js`):** Continuous browser `SpeechRecognition`, wake-word & direct command parsing, barge-in cancellation, and zero-latency cached Edge-TTS audio playback.
 
-### 2. Backend Modules (`app.py` & `ai_engine/`)
+### 2. Backend Modules (`app.py` & `core_engine/`)
 - **`app.py` (XGroupOfTech Core Server):** Flask REST backend hosted on Waitress WSGI (`threads=6`), exposing endpoints for currency scanning (`/api/detect-currency`), object recognition (`/api/detect-objects`, `/api/vision-stats`, `/api/vision-toggle`), authenticity screening (`/api/screen-suspicious`), bill verification (`/api/verify-bill`), neural TTS/STT (`/api/tts`, `/api/stt`), Emergency SOS SMS (`/api/sos/send`), and live system diagnostics (`/api/system/status`).
-- **`ai_engine/camera_processor.py` (XGroupOfTech Frame Processor):** Decodes Base64 images into OpenCV BGR arrays, verifies sharpness with Laplacian variance, caps frame resolution to `1280px`, and enhances low-light contrast using CLAHE.
-- **`ai_engine/currency_detector.py` & `ai_engine/ensemble_currency.py` (XGroupOfTech Currency Engine):** Runs multi-angle ONNX banknote detection (`0°`, `90°`, `270°`) fused with deep visual note analysis across ₹10, ₹20, ₹50, ₹100, ₹200, and ₹500 denominations, returning exact stack totals and spoken breakdowns.
-- **`ai_engine/object_detector.py` & `ai_engine/xgt_object_vision.py` (XGroupOfTech Vision Engine):** Combines semantic scene analysis with local ONNX spatial bounding boxes to identify everyday items, color cues, and relative left/center/right position.
-- **`ai_engine/suspicious_screener.py` (XGroupOfTech Security Screening Engine):** Evaluates banknote geometric aspect ratio, color saturation, security thread continuity, and watermark contrast to flag authentic or suspicious notes.
-- **`ai_engine/bill_verifier.py` (XGroupOfTech Bill Verification Engine):** Reads merchant names, item prices, tax, and printed grand totals using smart vision + offline RapidOCR fallback to detect billing overcharges or math mismatches.
+- **`core_engine/camera_processor.py` (XGroupOfTech Frame Processor):** Decodes Base64 images into OpenCV BGR arrays, verifies sharpness with Laplacian variance, caps frame resolution to `1280px`, and enhances low-light contrast using CLAHE.
+- **`core_engine/currency_detector.py` & `core_engine/ensemble_currency.py` (XGroupOfTech Currency Engine):** Runs multi-angle ONNX banknote detection (`0°`, `90°`, `270°`) fused with deep visual note analysis across ₹10, ₹20, ₹50, ₹100, ₹200, and ₹500 denominations, returning exact stack totals and spoken breakdowns.
+- **`core_engine/object_detector.py` & `core_engine/xgt_object_vision.py` (XGroupOfTech Vision Engine):** Combines semantic scene analysis with local ONNX spatial bounding boxes to identify everyday items, color cues, and relative left/center/right position.
+- **`core_engine/suspicious_screener.py` (XGroupOfTech Security Screening Engine):** Evaluates banknote geometric aspect ratio, color saturation, security thread continuity, and watermark contrast to flag authentic or suspicious notes.
+- **`core_engine/bill_verifier.py` (XGroupOfTech Bill Verification Engine):** Reads merchant names, item prices, tax, and printed grand totals using smart vision + offline RapidOCR fallback to detect billing overcharges or math mismatches.
 - **XGroupOfTech Emergency SOS SMS (`app.py` TextBee Dispatch):** Formats live GPS coordinates (`lat`, `lng`) with direct Google Maps links and dispatches real SMS alerts to saved emergency contacts via TextBee SMS Gateway (or safe mock simulation when unconfigured).
 
 ---

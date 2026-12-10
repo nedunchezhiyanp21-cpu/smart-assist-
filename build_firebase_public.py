@@ -68,7 +68,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--backend-url",
-        default="https://grams-prepared-demanding-carlos.trycloudflare.com",
+        default="https://smart-assist-backend.onrender.com",
         help="Live HTTPS Python Flask backend URL (e.g. https://smart-assist-backend.onrender.com)",
     )
     args = parser.parse_args()

@@ -634,7 +634,7 @@ def call_gemini_vision_fallback(img: np.ndarray, lang: str = "en") -> Optional[D
         return None
 
     try:
-        from ai_engine.xgt_object_vision import get_xgt_vision_service
+        from core_engine.xgt_object_vision import get_xgt_vision_service
         svc = get_xgt_vision_service()
         if not svc.is_configured():
             return None
@@ -1165,7 +1165,7 @@ def hybrid_detect_objects(
     # Check if Gemini should be used
     if use_gemini:
         try:
-            from ai_engine.xgt_object_vision import get_xgt_vision_service
+            from core_engine.xgt_object_vision import get_xgt_vision_service
             gemini_svc = get_xgt_vision_service()
             if gemini_svc.is_configured():
                 # Query Gemini Vision

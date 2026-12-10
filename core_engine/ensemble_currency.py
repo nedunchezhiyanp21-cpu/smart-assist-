@@ -394,7 +394,7 @@ def run_module_3_gemini_vision(img: np.ndarray, yolo_hint: Optional[str] = None)
     identifying exact Indian banknote/coin denominations or non-currency objects.
     """
     try:
-        from ai_engine.xgt_currency_vision import get_xgt_currency_vision_service
+        from core_engine.xgt_currency_vision import get_xgt_currency_vision_service
         gemini_svc = get_xgt_currency_vision_service()
         if gemini_svc.is_configured():
             res = gemini_svc.recognize_currency(img)
@@ -765,7 +765,7 @@ def analyze_currency_ensemble_6_modules(img: np.ndarray, lang: str = "ta") -> Di
     # -------------------------------------------------------------
     gemini_res = None
     try:
-        from ai_engine.xgt_currency_vision import get_xgt_currency_vision_service
+        from core_engine.xgt_currency_vision import get_xgt_currency_vision_service
         gemini_svc = get_xgt_currency_vision_service()
         if gemini_svc.is_configured():
             gemini_res = gemini_svc.recognize_currency(img, lang=lang)

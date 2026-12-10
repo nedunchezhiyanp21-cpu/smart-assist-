@@ -21,14 +21,14 @@ AUDIO_CACHE_DIR = os.path.join(os.path.dirname(__file__), "static", "audio_cache
 os.makedirs(AUDIO_CACHE_DIR, exist_ok=True)
 
 # Import XGroupOfTech Vision Engine Modules
-from ai_engine.camera_processor import decode_image_base64
-from ai_engine.currency_detector import analyze_currency_frame
-from ai_engine.ensemble_currency import analyze_currency_ensemble_6_modules
-from ai_engine.suspicious_screener import screen_banknote
-from ai_engine.object_detector import detect_objects_in_frame, hybrid_detect_objects
-from ai_engine.xgt_object_vision import get_xgt_vision_service
-from ai_engine.bill_verifier import parse_and_verify_bill_text, process_and_verify_bill_image
-from ai_engine.smart_payment import (
+from core_engine.camera_processor import decode_image_base64
+from core_engine.currency_detector import analyze_currency_frame
+from core_engine.ensemble_currency import analyze_currency_ensemble_6_modules
+from core_engine.suspicious_screener import screen_banknote
+from core_engine.object_detector import detect_objects_in_frame, hybrid_detect_objects
+from core_engine.xgt_object_vision import get_xgt_vision_service
+from core_engine.bill_verifier import parse_and_verify_bill_text, process_and_verify_bill_image
+from core_engine.smart_payment import (
     get_payment_dashboard_state,
     decode_payment_qr,
     prepare_payment_confirmation,

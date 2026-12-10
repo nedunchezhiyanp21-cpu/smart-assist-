@@ -25,7 +25,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 import cv2
 import numpy as np
 
-from ai_engine.camera_processor import decode_image_base64
+from core_engine.camera_processor import decode_image_base64
 
 
 SAVED_CONTACTS: List[Dict[str, str]] = [

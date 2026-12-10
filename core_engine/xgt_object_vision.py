@@ -208,7 +208,7 @@ class GeminiObjectRecognitionService:
         # PHASE 7 PRIVACY FIREWALL: Independent Local ID Screening
         # -------------------------------------------------------------
         try:
-            from ai_engine.object_detector import screen_image_for_identity_document
+            from core_engine.object_detector import screen_image_for_identity_document
             is_id, reason = screen_image_for_identity_document(img)
             if is_id:
                 self.stats["blocked_privacy_requests"] += 1
